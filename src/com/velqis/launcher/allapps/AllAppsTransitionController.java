@@ -178,6 +178,8 @@ public class AllAppsTransitionController
     // When {@link mProgress} is 1, all apps container is pulled down.
     private float mShiftRange;      // changes depending on the orientation
     private float mProgress;        // [0, 1], mShiftRange * mProgress = shiftCurrent
+    private int mLastBlurRadius = -1;
+    private static final int MAX_WINDOW_BLUR_RADIUS_DP = 20;
 
     private ScrimView mScrimView;
 
@@ -235,11 +237,37 @@ public class AllAppsTransitionController
         float shiftRange = fromBackground ? mLauncher.getDeviceProfile().heightPx : mShiftRange;
         getAppsViewProgressTranslationY().setValue(mProgress * shiftRange);
         mLauncher.onAllAppsTransition(1 - progress);
+        applyWindowBlur(1 - progress);
 
         boolean hasScrim = progress < NAV_BAR_COLOR_FORCE_UPDATE_THRESHOLD
                 && mLauncher.getAppsView().getNavBarScrimHeight() > 0;
         mLauncher.getSystemUiController().updateUiState(
                 UI_STATE_ALL_APPS, hasScrim ? mNavScrimFlag : 0);
+    }
+
+    /** Blurs the wallpaper behind the launcher window as the drawer opens (glass backdrop). */
+    private void applyWindowBlur(float openProgress) {
+        float eased = Math.max(0f, Math.min(1f, openProgress));
+        int maxPx = (int) (MAX_WINDOW_BLUR_RADIUS_DP
+                * mLauncher.getResources().getDisplayMetrics().density);
+        int radius = Math.round(eased * maxPx / 4f) * 4; // quantise to avoid redundant updates
+        if (radius == mLastBlurRadius) {
+            return;
+        }
+        mLastBlurRadius = radius;
+        try {
+            mLauncher.getWindow().setBackgroundBlurRadius(radius);
+            android.view.WindowManager.LayoutParams lp = mLauncher.getWindow().getAttributes();
+            if (radius > 0) {
+                lp.flags |= android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+            } else {
+                lp.flags &= ~android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+            }
+            lp.setBlurBehindRadius(radius);
+            mLauncher.getWindow().setAttributes(lp);
+        } catch (RuntimeException e) {
+            // Blur unsupported on this device/window; fall back to plain translucency.
+        }
     }
 
     public float getProgress() {

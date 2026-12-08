@@ -316,7 +316,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 0,
                 0 // Bottom left
         };
-        mBottomSheetBackgroundColor = getContext().getColor(R.color.materialColorSurfaceDim);
+        mBottomSheetBackgroundColor = getContext().getColor(R.color.all_apps_glass_scrim);
         updateBackgroundVisibility(mActivityContext.getDeviceProfile());
         mSearchUiManager.initializeSearch(this);
     }
@@ -805,9 +805,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     protected int getHeaderColor(float blendRatio) {
+        // Glass: at rest the header matches the translucent scrim (no solid strip behind the
+        // search bar); once content scrolls under it, it becomes mostly opaque for legibility.
+        final int scrimAlpha = Color.alpha(mScrimColor);
+        final int headerAlpha = (int) (scrimAlpha + (0xEB - scrimAlpha) * blendRatio);
         return ColorUtils.setAlphaComponent(
-                ColorUtils.blendARGB(mScrimColor, mHeaderProtectionColor, blendRatio),
-                (int) (mSearchContainer.getAlpha() * 255));
+                ColorUtils.blendARGB(mScrimColor | 0xFF000000,
+                        mHeaderProtectionColor | 0xFF000000, blendRatio),
+                (int) (mSearchContainer.getAlpha() * headerAlpha));
     }
 
     /**
@@ -1404,7 +1409,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         // Draw full background panel for tablets.
         if (hasBottomSheet) {
             mHeaderPaint.setColor(mBottomSheetBackgroundColor);
-            mHeaderPaint.setAlpha(255);
+            // Light frosted tint: the scrim underneath is already translucent.
+            mHeaderPaint.setAlpha(0x26);
 
             mTmpRectF.set(
                     leftWithScale,

@@ -125,13 +125,13 @@
         launcher:numFolderColumns="4"
         launcher:numFolderRows="4"
         launcher:numHotseatIcons="5"
-        launcher:numRows="5">
+        launcher:numRows="7">
 
         <display-option
             launcher:allAppsBorderSpace="16"
             launcher:allAppsCellHeight="104"
             launcher:canBeDefault="true"
-            launcher:iconImageSize="56"
+            launcher:iconImageSize="60"
             launcher:iconTextSize="14.4"
             launcher:minHeightDps="694"
             launcher:minWidthDps="406"
@@ -141,7 +141,7 @@
             launcher:allAppsBorderSpace="16"
             launcher:allAppsCellHeight="104"
             launcher:canBeDefault="true"
-            launcher:iconImageSize="56"
+            launcher:iconImageSize="60"
             launcher:iconTextSize="14.4"
             launcher:minHeightDps="694"
             launcher:minWidthDps="406"
