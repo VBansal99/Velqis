@@ -244,6 +244,8 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
 
         if (!hasSearchResults() && mItemFilter != null) {
             appSteam = appSteam.filter(mItemFilter);
+            appSteam = appSteam.filter(app -> !HiddenApps.isHidden(
+                    mActivityContext, app.componentName.getPackageName()));
             if (mPrivateProviderManager != null) {
                 privateAppStream = privateAppStream
                         .filter(mPrivateProviderManager.getItemInfoMatcher());
@@ -307,7 +309,11 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                                     R.string.work_profile_edu_section), 0));
                     Log.d(TAG, "Adding FastScrollSection for work edu card.");
                 }
-                position = addAppsWithSections(mApps, position);
+                final boolean byCategory = com.velqis.launcher.LauncherPrefs
+                        .getPrefs(mActivityContext).getBoolean("pref_group_by_category", false);
+                position = addSmartSections(position, !byCategory);
+                position = byCategory ? addAppsByCategory()
+                        : addAppsWithSections(mApps, position);
             }
             if (Flags.enablePrivateSpace()) {
                 position = addPrivateSpaceItems(position);
@@ -334,6 +340,7 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
             for (AdapterItem item : mAdapterItems) {
                 item.rowIndex = 0;
                 if (BaseAllAppsAdapter.isDividerViewType(item.viewType)
+                        || item.viewType == BaseAllAppsAdapter.VIEW_TYPE_SECTION_TITLE
                         || BaseAllAppsAdapter.isPrivateSpaceHeaderView(item.viewType)
                         || BaseAllAppsAdapter.isPrivateSpaceSysAppsDividerView(item.viewType)) {
                     numAppsInSection = 0;
@@ -355,6 +362,73 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
             DiffUtil.calculateDiff(new MyDiffCallback(oldItems, mAdapterItems), false)
                     .dispatchUpdatesTo(mAdapter);
         }
+    }
+
+    /**
+     * Adds "Recent" and "Most used" rows above the alphabetical list, built from the user's own
+     * launch history. Nothing is shown until there is enough history.
+     */
+    /** Lays the apps out in titled groups (Social, Finance, ...) instead of A-Z letters. */
+    private int addAppsByCategory() {
+        final String[] names = AppCategorizer.CATEGORIES;
+        final List<List<AppInfo>> groups = new ArrayList<>();
+        for (int i = 0; i < names.length; i++) {
+            groups.add(new ArrayList<>());
+        }
+        for (AppInfo app : mApps) {
+            groups.get(AppCategorizer.categoryOf(mActivityContext, app)).add(app);
+        }
+        for (int i = 0; i < names.length; i++) {
+            if (groups.get(i).isEmpty()) {
+                continue;
+            }
+            mAdapterItems.add(AdapterItem.asSectionTitle(names[i]));
+            for (AppInfo app : groups.get(i)) {
+                mAdapterItems.add(AdapterItem.asApp(app));
+            }
+        }
+        return mAdapterItems.size();
+    }
+
+    private int addSmartSections(int position, boolean addAllAppsTitle) {
+        if (mActivityContext == null || mApps.isEmpty()) {
+            return position;
+        }
+        List<AppInfo> recent = AppUsageTracker.recent(
+                mActivityContext, mApps, AppUsageTracker.ROW_SIZE);
+        List<AppInfo> mostUsed = AppUsageTracker.mostUsed(
+                mActivityContext, mApps, recent, AppUsageTracker.ROW_SIZE);
+        List<AppInfo> suggested = AppUsageTracker.suggestedNow(
+                mActivityContext, mApps, AppUsageTracker.ROW_SIZE - 1);
+        if (recent.size() < 2 && suggested.size() < 2) {
+            return position;
+        }
+        if (suggested.size() >= 2) {
+            mAdapterItems.add(AdapterItem.asSectionTitle(
+                    AppUsageTracker.bucketName(AppUsageTracker.currentBucket())));
+            for (AppInfo app : suggested) {
+                mAdapterItems.add(AdapterItem.asApp(app));
+            }
+        }
+        if (recent.size() >= 2) {
+            mAdapterItems.add(AdapterItem.asSectionTitle(
+                    mActivityContext.getString(R.string.all_apps_section_recent)));
+            for (AppInfo app : recent) {
+                mAdapterItems.add(AdapterItem.asApp(app));
+            }
+        }
+        if (mostUsed.size() >= 2) {
+            mAdapterItems.add(AdapterItem.asSectionTitle(
+                    mActivityContext.getString(R.string.all_apps_section_most_used)));
+            for (AppInfo app : mostUsed) {
+                mAdapterItems.add(AdapterItem.asApp(app));
+            }
+        }
+        if (addAllAppsTitle) {
+            mAdapterItems.add(AdapterItem.asSectionTitle(
+                    mActivityContext.getString(R.string.all_apps_section_all)));
+        }
+        return mAdapterItems.size();
     }
 
     int addPrivateSpaceItems(int position) {

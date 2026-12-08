@@ -69,6 +69,21 @@ public class BaseIconFactory implements AutoCloseable {
     private final SparseArray<UserIconInfo> mCachedUserInfo = new SparseArray<>();
     @NonNull
     private final Canvas mCanvas;
+
+    /** Builds a custom icon outline for a square of the given size, or null for the system one. */
+    public interface ShapePathProvider {
+        android.graphics.Path createPath(float size);
+    }
+
+    /** When set, adaptive icons are clipped to this outline instead of the system mask. */
+    public static volatile ShapePathProvider sShapeProvider = null;
+
+    /** Scale of the foreground artwork inside a custom shape (narrow shapes need < 1). */
+    public static volatile float sForegroundScale = 1f;
+
+    /** Icon border: 0 = none, 1 = thin line, 2 = neon glow. */
+    public static volatile int sBorderStyle = 0;
+    public static volatile int sBorderAccentColor = 0xFF7BA8FF;
     @NonNull
     private final PackageManager mPm;
     @NonNull
@@ -403,13 +418,19 @@ public class BaseIconFactory implements AutoCloseable {
             icon.setBounds(0, 0, size - offset - offset, size - offset - offset);
             int count = canvas.save();
             canvas.translate(offset, offset);
+            final ShapePathProvider shapeProvider = sShapeProvider;
+            final android.graphics.Path customMask = shapeProvider == null
+                    ? null : shapeProvider.createPath(size - offset - offset);
             if (bitmapGenerationMode == MODE_WITH_SHADOW
                     || bitmapGenerationMode == MODE_HARDWARE_WITH_SHADOW) {
-                getShadowGenerator().addPathShadow(
-                        ((AdaptiveIconDrawable) icon).getIconMask(), canvas);
+                getShadowGenerator().addPathShadow(customMask != null
+                        ? customMask : ((AdaptiveIconDrawable) icon).getIconMask(), canvas);
             }
 
-            if (icon instanceof BitmapInfo.Extender) {
+            if (customMask != null && !(icon instanceof BitmapInfo.Extender)) {
+                drawAdaptiveWithCustomMask(canvas, (AdaptiveIconDrawable) icon, customMask,
+                        size - offset - offset);
+            } else if (icon instanceof BitmapInfo.Extender) {
                 ((Extender) icon).drawForPersistence(canvas);
             } else {
                 icon.draw(canvas);
@@ -458,6 +479,65 @@ public class BaseIconFactory implements AutoCloseable {
             }
         }
         icon.setBounds(mOldBounds);
+    }
+
+    /**
+     * Draws the layers of an adaptive icon clipped to a custom outline. The layers are drawn
+     * oversized by the standard adaptive-icon extra inset, exactly as the framework would.
+     */
+    private static void drawAdaptiveWithCustomMask(@NonNull Canvas canvas,
+            @NonNull AdaptiveIconDrawable icon, @NonNull android.graphics.Path mask, int size) {
+        final int inset = Math.round(size * getExtraInsetFraction());
+        final Drawable background = icon.getBackground();
+        final Drawable foreground = icon.getForeground();
+        canvas.save();
+        canvas.clipPath(mask);
+        if (background != null) {
+            background.setBounds(-inset, -inset, size + inset, size + inset);
+            background.draw(canvas);
+        }
+        if (foreground != null) {
+            foreground.setBounds(-inset, -inset, size + inset, size + inset);
+            final float fg = sForegroundScale;
+            if (fg != 1f) {
+                canvas.save();
+                canvas.scale(fg, fg, size / 2f, size / 2f);
+                foreground.draw(canvas);
+                canvas.restore();
+            } else {
+                foreground.draw(canvas);
+            }
+        }
+        canvas.restore();
+        drawBorder(canvas, mask, size);
+    }
+
+    private static void drawBorder(@NonNull Canvas canvas, @NonNull android.graphics.Path mask,
+            int size) {
+        final int style = sBorderStyle;
+        if (style == 0) {
+            return;
+        }
+        final android.graphics.Paint paint = new android.graphics.Paint(
+                android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setStyle(android.graphics.Paint.Style.STROKE);
+        if (style == 2) {
+            // Soft outer glow, then a crisp accent line on top.
+            paint.setColor(sBorderAccentColor);
+            paint.setAlpha(150);
+            paint.setStrokeWidth(size * 0.07f);
+            paint.setMaskFilter(new android.graphics.BlurMaskFilter(
+                    size * 0.05f, android.graphics.BlurMaskFilter.Blur.NORMAL));
+            canvas.drawPath(mask, paint);
+            paint.setMaskFilter(null);
+            paint.setAlpha(255);
+            paint.setStrokeWidth(Math.max(1.5f, size * 0.03f));
+            canvas.drawPath(mask, paint);
+        } else {
+            paint.setColor(0x66FFFFFF);
+            paint.setStrokeWidth(Math.max(1.5f, size * 0.02f));
+            canvas.drawPath(mask, paint);
+        }
     }
 
     @Override

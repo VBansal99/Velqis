@@ -1442,11 +1442,143 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     private void updatePageScrollValues() {
         int screenCenter = getScrollX() + getMeasuredWidth() / 2;
+        final boolean smooth = shouldApplySmoothPageTransition();
         for (int i = 0; i < getChildCount(); i++) {
             CellLayout child = (CellLayout) getChildAt(i);
             if (child != null) {
                 float scrollProgress = getScrollProgress(screenCenter, child, i);
                 child.setScrollProgress(scrollProgress);
+                if (smooth) {
+                    applySmoothPageTransition(child, scrollProgress);
+                }
+            }
+        }
+        if (!smooth && mSmoothTransitionApplied) {
+            resetSmoothPageTransition();
+        }
+        mSmoothTransitionApplied = smooth;
+    }
+
+    /**
+     * Pops the home screen icons (current page and dock) back in as a staggered, springy wave.
+     * Played when the user returns to the home screen from the app drawer.
+     */
+    public void playIconsEntrance() {
+        if (!LauncherPrefs.getPrefs(getContext())
+                .getBoolean("pref_smooth_page_transition", true)) {
+            return;
+        }
+        CellLayout page = (CellLayout) getPageAt(getCurrentPage());
+        if (page != null) {
+            popInChildren(page.getShortcutsAndWidgets(), 0);
+        }
+        if (mLauncher.getHotseat() != null) {
+            popInChildren(mLauncher.getHotseat().getShortcutsAndWidgets(), 160);
+        }
+    }
+
+    private void popInChildren(ViewGroup container, long baseDelay) {
+        float rise = 28f * getResources().getDisplayMetrics().density;
+        int order = 0;
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View child = container.getChildAt(i);
+            if (!(child instanceof BubbleTextView) && !(child instanceof FolderIcon)) {
+                continue;
+            }
+            child.animate().cancel();
+            child.setAlpha(0f);
+            child.setTranslationY(rise);
+            child.setScaleX(0.75f);
+            child.setScaleY(0.75f);
+            child.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setStartDelay(baseDelay + Math.min(300, order * 28L))
+                    .setDuration(460)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f))
+                    .start();
+            order++;
+        }
+    }
+
+    /**
+     * "Iris" page transition: as a page leaves (or arrives) its icons are pulled toward the page
+     * centre, shrink and fade, like the page collapsing into a point. The page itself also
+     * scales down a little for depth. Only translation, scale and alpha are touched, and
+     * everything is exactly neutral when a page is at rest.
+     */
+    private static final float IRIS_PAGE_SCALE_DELTA = 0.06f;
+    private static final float IRIS_PULL = 0.34f;
+    private static final float IRIS_ICON_SCALE_DELTA = 0.38f;
+    private static final float IRIS_ICON_FADE = 0.75f;
+    private boolean mSmoothTransitionApplied = false;
+
+    private boolean shouldApplySmoothPageTransition() {
+        return !workspaceInModalState() && !mIsSwitchingState && !mDragController.isDragging()
+                && LauncherPrefs.getPrefs(getContext())
+                        .getBoolean("pref_smooth_page_transition", true);
+    }
+
+    private void applySmoothPageTransition(CellLayout page, float scrollProgress) {
+        // Before the first layout pass the page has no size and the progress is NaN/infinite.
+        final int w = page.getMeasuredWidth();
+        final int h = page.getMeasuredHeight();
+        if (w == 0 || h == 0 || Float.isNaN(scrollProgress) || Float.isInfinite(scrollProgress)) {
+            resetPage(page);
+            return;
+        }
+        final float d = Math.min(1f, Math.abs(scrollProgress));
+        final float pageScale = 1f - IRIS_PAGE_SCALE_DELTA * d;
+        page.setPivotX(w / 2f);
+        page.setPivotY(h / 2f);
+        page.setScaleX(pageScale);
+        page.setScaleY(pageScale);
+        page.setTranslationX(0f);
+
+        final ShortcutAndWidgetContainer container = page.getShortcutsAndWidgets();
+        final float cx = w / 2f;
+        final float cy = h / 2f;
+        final float iconScale = 1f - IRIS_ICON_SCALE_DELTA * d;
+        final float iconAlpha = 1f - IRIS_ICON_FADE * d;
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View icon = container.getChildAt(i);
+            if (!(icon instanceof BubbleTextView) && !(icon instanceof FolderIcon)) {
+                continue;
+            }
+            float ix = icon.getLeft() + icon.getWidth() / 2f;
+            float iy = icon.getTop() + icon.getHeight() / 2f;
+            icon.setTranslationX((cx - ix) * IRIS_PULL * d);
+            icon.setTranslationY((cy - iy) * IRIS_PULL * d);
+            icon.setScaleX(iconScale);
+            icon.setScaleY(iconScale);
+            icon.setAlpha(iconAlpha);
+        }
+    }
+
+    private void resetPage(CellLayout page) {
+        page.setScaleX(1f);
+        page.setScaleY(1f);
+        page.setTranslationX(0f);
+        ShortcutAndWidgetContainer container = page.getShortcutsAndWidgets();
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View icon = container.getChildAt(i);
+            if (icon instanceof BubbleTextView || icon instanceof FolderIcon) {
+                icon.setTranslationX(0f);
+                icon.setTranslationY(0f);
+                icon.setScaleX(1f);
+                icon.setScaleY(1f);
+                icon.setAlpha(1f);
+            }
+        }
+    }
+
+    private void resetSmoothPageTransition() {
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            if (child instanceof CellLayout) {
+                resetPage((CellLayout) child);
             }
         }
     }

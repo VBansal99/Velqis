@@ -178,6 +178,11 @@ public class AllAppsStore<T extends Context & ActivityContext> {
         return mDeferUpdatesFlags;
     }
 
+    /** Re-runs all update listeners, e.g. after launch history changed. */
+    public void refresh() {
+        notifyUpdate();
+    }
+
     private void notifyUpdate() {
         if (mDeferUpdatesFlags != 0) {
             mUpdatePending = true;

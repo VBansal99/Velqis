@@ -104,10 +104,10 @@
 
     <!-- All Apps -->
     <dimen name="all_apps_starting_vertical_translate">300dp</dimen>
-    <dimen name="all_apps_search_bar_field_height">48dp</dimen>
+    <dimen name="all_apps_search_bar_field_height">56dp</dimen>
     <!-- all_apps_search_bar_field_height / 2 -->
-    <dimen name="all_apps_search_bar_content_overlap">24dp</dimen>
-    <dimen name="all_apps_search_bar_bottom_padding">30dp</dimen>
+    <dimen name="all_apps_search_bar_content_overlap">28dp</dimen>
+    <dimen name="all_apps_search_bar_bottom_padding">44dp</dimen>
     <dimen name="all_apps_empty_search_message_top_offset">40dp</dimen>
     <dimen name="all_apps_search_top_row_extra_height">4dp</dimen>
     <dimen name="all_apps_header_pill_height">48dp</dimen>
@@ -189,8 +189,8 @@
     <dimen name="rounded_button_radius">200dp</dimen>
 
     <!-- Widget tray -->
-    <dimen name="widget_cell_vertical_padding">8dp</dimen>
-    <dimen name="widget_cell_horizontal_padding">8dp</dimen>
+    <dimen name="widget_cell_vertical_padding">14dp</dimen>
+    <dimen name="widget_cell_horizontal_padding">10dp</dimen>
     <dimen name="widget_cell_title_font_size">14sp</dimen>
     <integer name="widget_cell_title_font_weight">500</integer>
     <dimen name="widget_cell_title_line_height">20sp</dimen>
@@ -234,8 +234,8 @@
     <dimen name="widget_focus_ring_corner_radius">28dp</dimen>
     <dimen name="widget_header_background_border">5dp</dimen>
 
-    <dimen name="widget_list_top_bottom_corner_radius">28dp</dimen>
-    <dimen name="widget_list_content_corner_radius">4dp</dimen>
+    <dimen name="widget_list_top_bottom_corner_radius">20dp</dimen>
+    <dimen name="widget_list_content_corner_radius">20dp</dimen>
     <!-- Button that expands the widget apps list in the widget picker. -->
     <dimen name="widgets_list_expand_button_drawable_padding">8dp</dimen>
     <dimen name="widgets_list_expand_button_start_padding">16dp</dimen>
@@ -243,8 +243,8 @@
     <dimen name="widgets_list_expand_button_vertical_padding">16dp</dimen>
     <dimen name="widgets_list_expand_button_top_margin">14dp</dimen>
 
-    <dimen name="widget_list_header_view_vertical_padding">20dp</dimen>
-    <dimen name="widget_list_entry_spacing">2dp</dimen>
+    <dimen name="widget_list_header_view_vertical_padding">12dp</dimen>
+    <dimen name="widget_list_entry_spacing">8dp</dimen>
     <!-- Less margin on sides to let widgets table width be close to the workspace width. -->
     <dimen name="widget_list_horizontal_margin">11dp</dimen>
     <!-- Margin applied to the recycler view with search bar & the list of widget apps below it. -->
@@ -375,7 +375,7 @@
 
 
     <!-- Notifications -->
-    <dimen name="bg_round_rect_radius">8dp</dimen>
+    <dimen name="bg_round_rect_radius">24dp</dimen>
     <dimen name="notification_container_height">104dp</dimen>
     <dimen name="notification_max_trans">8dp</dimen>
     <dimen name="notification_space">8dp</dimen>

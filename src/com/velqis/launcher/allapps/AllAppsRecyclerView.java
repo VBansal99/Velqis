@@ -39,6 +39,8 @@ import android.util.AttributeSet;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
+
+import com.velqis.launcher.BubbleTextView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -46,6 +48,7 @@ import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.constraintlayout.widget.ConstraintSet;
 import androidx.core.util.Consumer;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.velqis.launcher.DeviceProfile;
@@ -74,6 +77,9 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     protected final int mNumAppsPerRow;
     private final AllAppsFastScrollHelper mFastScrollHelper;
     private int mCumulativeVerticalScroll;
+    // Scroll "depth" effect: icons near the top/bottom edge shrink and fade while scrolling.
+    private long mScrollFxBlockedUntil = 0;
+    private boolean mScrollFxActive = false;
     private ConstraintLayout mLetterList;
 
     protected AlphabeticalAppsList<?> mApps;
@@ -170,6 +176,7 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
                 ActivityContext.lookupContext(getContext()).hideKeyboard();
                 break;
             case SCROLL_STATE_IDLE:
+                restoreScrollEffect();
                 mgr.logger().sendToInteractionJankMonitor(
                         LAUNCHER_ALLAPPS_VERTICAL_SWIPE_END, this);
                 logCumulativeVerticalScroll();
@@ -181,6 +188,101 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     public void onScrolled(int dx, int dy) {
         super.onScrolled(dx, dy);
         mCumulativeVerticalScroll += dy;
+        applyScrollEffect(dy);
+    }
+
+    private static int letterIndexOf(CharSequence title) {
+        if (title == null || title.length() == 0) {
+            return 0;
+        }
+        char c = Character.toUpperCase(title.charAt(0));
+        return (c >= 'A' && c <= 'Z') ? LetterRailView.indexOf(c) : 0;
+    }
+
+    /** Which letters of the rail have at least one app. */
+    public boolean[] getAvailableLetters() {
+        boolean[] available = new boolean[LetterRailView.count()];
+        if (mApps == null) {
+            return available;
+        }
+        for (AllAppsGridAdapter.AdapterItem item : mApps.getAdapterItems()) {
+            if (item.itemInfo != null && BaseAllAppsAdapter.isIconViewType(item.viewType)) {
+                available[letterIndexOf(item.itemInfo.title)] = true;
+            }
+        }
+        return available;
+    }
+
+    /** Scrolls so the first app starting with the letter is at the top. */
+    public void jumpToLetter(char letter) {
+        if (mApps == null || !(getLayoutManager() instanceof LinearLayoutManager)) {
+            return;
+        }
+        final int target = LetterRailView.indexOf(letter);
+        List<AllAppsGridAdapter.AdapterItem> items = mApps.getAdapterItems();
+        int best = -1;
+        for (int i = 0; i < items.size(); i++) {
+            AllAppsGridAdapter.AdapterItem item = items.get(i);
+            if (item.itemInfo != null && BaseAllAppsAdapter.isIconViewType(item.viewType)
+                    && letterIndexOf(item.itemInfo.title) == target) {
+                best = i;
+                break;
+            }
+        }
+        if (best < 0) {
+            return;
+        }
+        // Include the section title directly above, if any.
+        if (best > 0 && items.get(best - 1).viewType
+                == BaseAllAppsAdapter.VIEW_TYPE_SECTION_TITLE) {
+            best--;
+        }
+        ((LinearLayoutManager) getLayoutManager()).scrollToPositionWithOffset(best, 0);
+    }
+
+    /** Suspends the scroll effect, e.g. while the drawer entrance animation is playing. */
+    public void blockScrollEffectFor(long millis) {
+        mScrollFxBlockedUntil = android.os.SystemClock.uptimeMillis() + millis;
+    }
+
+    private void applyScrollEffect(int dy) {
+        int h = getHeight();
+        if (dy == 0 || h == 0
+                || android.os.SystemClock.uptimeMillis() < mScrollFxBlockedUntil) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        float intensity = Math.min(1f, Math.abs(dy) / (22f * density));
+        float zone = h * 0.18f;
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            if (!(child instanceof BubbleTextView)) {
+                continue;
+            }
+            float cy = child.getTop() + child.getHeight() / 2f;
+            float edge = Math.max(0f, 1f - Math.min(cy, h - cy) / zone);
+            float e = Math.min(1f, edge) * intensity;
+            float scale = 1f - 0.18f * e;
+            child.setScaleX(scale);
+            child.setScaleY(scale);
+            child.setAlpha(1f - 0.6f * e);
+        }
+        mScrollFxActive = true;
+    }
+
+    private void restoreScrollEffect() {
+        if (!mScrollFxActive) {
+            return;
+        }
+        mScrollFxActive = false;
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            if (child instanceof BubbleTextView) {
+                child.animate().cancel();
+                child.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(0)
+                        .setDuration(220).start();
+            }
+        }
     }
 
     /**

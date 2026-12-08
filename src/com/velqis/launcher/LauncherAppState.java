@@ -179,6 +179,24 @@ public class LauncherAppState implements SafeCloseable {
                     observer, MODEL_EXECUTOR.getHandler());
             mOnTerminateCallback.add(iconChangeTracker::close);
             MODEL_EXECUTOR.execute(observer::verifyIconChanged);
+            OnSharedPreferenceChangeListener iconStyleListener = (prefs, key) -> {
+                if (com.velqis.launcher.graphics.IconShapeOverride.KEY_ICON_SHAPE.equals(key)) {
+                    com.velqis.launcher.graphics.IconShapeOverride.apply(mContext);
+                    MODEL_EXECUTOR.execute(observer::verifyIconChanged);
+                } else if (com.velqis.launcher.graphics.IconShapeOverride.KEY_ICON_BORDER
+                        .equals(key)) {
+                    com.velqis.launcher.graphics.IconShapeOverride.apply(mContext);
+                    MODEL_EXECUTOR.execute(observer::verifyIconChanged);
+                } else if ("pref_group_by_category".equals(key)) {
+                    mModel.forceReload();
+                } else if (BubbleTextView.KEY_HIDE_HOME_LABELS.equals(key)) {
+                    mModel.forceReload();
+                }
+            };
+            LauncherPrefs.getPrefs(mContext).registerOnSharedPreferenceChangeListener(
+                    iconStyleListener);
+            mOnTerminateCallback.add(() -> LauncherPrefs.getPrefs(mContext)
+                    .unregisterOnSharedPreferenceChangeListener(iconStyleListener));
             LauncherPrefs.get(context).addListener(observer, THEMED_ICONS);
             mOnTerminateCallback.add(
                     () -> LauncherPrefs.get(mContext).removeListener(observer, THEMED_ICONS));
@@ -201,6 +219,7 @@ public class LauncherAppState implements SafeCloseable {
 
     public LauncherAppState(Context context, @Nullable String iconCacheFileName) {
         mContext = context;
+        com.velqis.launcher.graphics.IconShapeOverride.apply(context);
 
         mInvariantDeviceProfile = InvariantDeviceProfile.INSTANCE.get(context);
         mIconProvider = new LauncherIconProvider(context);

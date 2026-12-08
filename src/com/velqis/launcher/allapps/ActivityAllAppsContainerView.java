@@ -319,7 +319,35 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mBottomSheetBackgroundColor = getContext().getColor(R.color.all_apps_glass_scrim);
         updateBackgroundVisibility(mActivityContext.getDeviceProfile());
         mSearchUiManager.initializeSearch(this);
+        attachLetterRail();
     }
+
+    private LetterRailView mLetterRail;
+
+    /** Adds the A-Z rail on the right edge, below the search header. */
+    private void attachLetterRail() {
+        final float d = getResources().getDisplayMetrics().density;
+        mLetterRail = new LetterRailView(getContext());
+        mLetterRail.setHiddenSupplier(this::isSearching);
+        mLetterRail.setAvailableProvider(() -> {
+            AllAppsRecyclerView rv = getActiveRecyclerView();
+            return rv == null ? new boolean[LetterRailView.count()] : rv.getAvailableLetters();
+        });
+        mLetterRail.setListener(letter -> {
+            AllAppsRecyclerView rv = getActiveRecyclerView();
+            if (rv != null) {
+                rv.jumpToLetter(letter);
+            }
+        });
+        RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(
+                Math.round(130 * d), ViewGroup.LayoutParams.MATCH_PARENT);
+        lp.addRule(RelativeLayout.ALIGN_PARENT_END);
+        lp.topMargin = Math.round(190 * d);
+        lp.bottomMargin = Math.round(120 * d);
+        addView(mLetterRail, lp);
+    }
+
+
 
     @Override
     protected void onAttachedToWindow() {

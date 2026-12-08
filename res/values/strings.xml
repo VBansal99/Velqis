@@ -131,6 +131,18 @@
     <!-- Text for both the tile of a popup view, which shows all available widgets installed on
          the device, and the text of a button, which opens this popup view. [CHAR LIMIT=30]-->
     <string name="widget_button_text">Widgets</string>
+    <string name="details_title">App details</string>
+    <string name="details_app_info">App info</string>
+    <string name="details_hide">Hide</string>
+    <string name="details_unhide">Unhide</string>
+    <string name="details_add_home">Add to home</string>
+    <string name="details_uninstall">Uninstall</string>
+    <string name="details_never_opened">Not opened from here yet</string>
+    <string name="details_shortcut">Details</string>
+    <plurals name="details_opened_times">
+        <item quantity="one">Opened %d time</item>
+        <item quantity="other">Opened %d times</item>
+    </plurals>
     <!-- Search bar text shown in the popup view showing all available widgets installed on the
          device. [CHAR_LIMIT=50] -->
     <string name="widgets_full_sheet_search_bar_hint">Search</string>
@@ -180,10 +192,63 @@
 
     <!-- All Apps -->
     <!-- Search bar text in the apps view. [CHAR_LIMIT=50] -->
-    <string name="all_apps_search_bar_hint">Search apps</string>
+    <string name="all_apps_search_bar_hint">Search apps and contacts</string>
     <!-- Loading apps text. [CHAR_LIMIT=50] -->
     <string name="all_apps_loading_message">Loading apps&#8230;</string>
     <!-- No-search-results text. [CHAR_LIMIT=50] -->
+    <string name="contact_action_whatsapp">WhatsApp</string>
+    <string name="contact_action_call">Call</string>
+    <string name="contact_action_sms">SMS</string>
+    <string name="contact_search_permission_title">Search your contacts here</string>
+    <string name="contact_search_permission_subtitle">Tap to allow contacts access</string>
+    <string name="all_apps_section_recent" translatable="false">Recent</string>
+    <string name="all_apps_section_most_used" translatable="false">Most used</string>
+    <string name="all_apps_section_all" translatable="false">All apps</string>
+    <string name="double_tap_lock_title" translatable="false">Double-tap to lock</string>
+    <string name="double_tap_lock_desc" translatable="false">Double-tap an empty spot on the home screen to turn the screen off</string>
+    <string name="double_tap_lock_admin_explanation" translatable="false">Needed only to turn the screen off when you double-tap the home screen. It cannot access or erase your data.</string>
+    <string name="swipe_down_search_title" translatable="false">Swipe down to search</string>
+    <string name="swipe_down_search_desc" translatable="false">Swipe down on the home screen to open search</string>
+    <string name="arrange_alphabetical_desc" translatable="false">Sort every icon by name</string>
+    <string name="arrange_most_used_desc" translatable="false">Put the apps you open most at the top</string>
+    <string name="arrange_fill_gaps_desc" translatable="false">Remove empty spaces without changing the order</string>
+    <string name="arrange_icons_title" translatable="false">Arrange icons</string>
+    <string name="arrange_alphabetical" translatable="false">A to Z</string>
+    <string name="arrange_most_used" translatable="false">Most used first</string>
+    <string name="arrange_fill_gaps" translatable="false">Close gaps, keep order</string>
+    <string name="quick_answer_copy_hint" translatable="false">Tap to copy</string>
+    <string name="quick_answer_copied" translatable="false">Copied</string>
+    <string name="group_by_category_title" translatable="false">Group apps by category</string>
+    <string name="group_by_category_desc" translatable="false">Show the app drawer in groups like Social, Finance and Travel</string>
+    <string name="wallpaper_style_title" translatable="false">Wallpaper and style</string>
+    <string name="wallpaper_photos" translatable="false">Photos</string>
+    <string name="wallpaper_live" translatable="false">Live wallpapers</string>
+    <string name="widget_studio_title" translatable="false">Widgets</string>
+    <string name="widget_studio_search" translatable="false">Search widgets and apps</string>
+    <string name="home_menu_title" translatable="false">Home</string>
+    <string name="icon_style_title" translatable="false">Icon style</string>
+    <string name="icon_style_apply" translatable="false">Apply</string>
+    <string name="icon_shape_title" translatable="false">Icon shape</string>
+    <string name="icon_shape_system" translatable="false">System default</string>
+    <string name="icon_shape_squircle" translatable="false">Squircle</string>
+    <string name="icon_shape_circle" translatable="false">Circle</string>
+    <string name="icon_shape_rounded_square" translatable="false">Rounded square</string>
+    <string name="icon_shape_hexagon" translatable="false">Hexagon</string>
+    <string name="icon_shape_squarish" translatable="false">Squarish</string>
+    <string name="icon_shape_square" translatable="false">Square</string>
+    <string name="icon_shape_pentagon" translatable="false">Pentagon</string>
+    <string name="icon_shape_diamond" translatable="false">Diamond</string>
+    <string name="icon_shape_shield" translatable="false">Shield</string>
+    <string name="icon_shape_chamfer" translatable="false">Chamfer</string>
+    <string name="icon_shape_arch" translatable="false">Arch</string>
+    <string name="icon_shape_leaf" translatable="false">Leaf</string>
+    <string name="icon_border_title" translatable="false">Border</string>
+    <string name="icon_border_none" translatable="false">None</string>
+    <string name="icon_border_thin" translatable="false">Thin line</string>
+    <string name="icon_border_neon" translatable="false">Neon glow</string>
+    <string name="icon_shape_octagon" translatable="false">Octagon</string>
+    <string name="hide_home_labels_title" translatable="false">Hide home screen labels</string>
+    <string name="hide_home_labels_desc" translatable="false">Show icons without app names on the home screen</string>
     <string name="all_apps_no_search_results">No apps found matching \"<xliff:g example="Android" id="query">%1$s</xliff:g>\"</string>
     <!-- Label for an icon representing any generic app. [CHAR_LIMIT=50] -->
     <string name="label_application">App</string>
@@ -534,6 +599,8 @@
     <!-- Content description for install app icon -->
     <string name="ps_add_button_content_description">Install apps to Private Space</string>
     <!--Title for Themed Icons switch -->
+    <string name="smooth_page_transition_title" translatable="false">Smooth page transitions</string>
+    <string name="smooth_page_transition_desc" translatable="false">Pages scale and glide gently while swiping</string>
     <string name="themed_icons_title" translatable="false">Themed Icons</string>
     <!--Content Description for Themed Icons switch-->
     <string name="themed_icons_desc" translatable="false">Themed Icons</string>

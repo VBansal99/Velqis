@@ -27,7 +27,7 @@ import static com.velqis.launcher.model.data.ItemInfoWithIcon.FLAG_DISABLED_SUSP
 import static com.velqis.launcher.util.Executors.MAIN_EXECUTOR;
 import static com.velqis.launcher.util.Executors.UI_HELPER_EXECUTOR;
 
-import android.app.AlertDialog;
+import com.velqis.launcher.views.ModernSheet;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.LauncherApps;
@@ -255,7 +255,7 @@ public class ItemClickHandler {
             siFuture.thenAcceptAsync(marketLaunchAction, MAIN_EXECUTOR);
             return;
         }
-        new AlertDialog.Builder(launcher)
+        new ModernSheet.Builder(launcher)
                 .setTitle(R.string.abandoned_promises_title)
                 .setMessage(R.string.abandoned_promise_explanation)
                 .setPositiveButton(R.string.abandoned_search,
@@ -320,7 +320,7 @@ public class ItemClickHandler {
                     return false;
                 }
 
-                new AlertDialog.Builder(context)
+                new ModernSheet.Builder(context)
                         .setTitle(R.string.dialog_update_title)
                         .setMessage(R.string.dialog_update_message)
                         .setPositiveButton(R.string.dialog_update, (d, i) -> {

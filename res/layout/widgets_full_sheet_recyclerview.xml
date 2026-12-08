@@ -39,7 +39,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:gravity="center_horizontal"
+            android:gravity="start"
             android:text="@string/widget_button_text"
             android:textColor="?attr/widgetPickerTitleColor"
             android:textSize="24sp" />

@@ -142,6 +142,23 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         }
     }
 
+    /** Drawer long-press "Details" card with usage stats and quick actions. */
+    public static final Factory<ActivityContext> DETAILS = (context, itemInfo, originalView) -> {
+        if (!(context instanceof com.velqis.launcher.Launcher)
+                || itemInfo.getTargetComponent() == null) {
+            return null;
+        }
+        return new SystemShortcut<ActivityContext>(R.drawable.ic_app_details,
+                R.string.details_shortcut, context, itemInfo, originalView) {
+            @Override
+            public void onClick(View view) {
+                AbstractFloatingView.closeAllOpenViews(mTarget);
+                com.velqis.launcher.views.AppDetailsSheet.show(
+                        (com.velqis.launcher.Launcher) mTarget, mItemInfo);
+            }
+        };
+    };
+
     public static final Factory<ActivityContext> APP_INFO = AppInfo::new;
 
     public static class AppInfo<T extends ActivityContext> extends SystemShortcut<T> {

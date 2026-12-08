@@ -15,6 +15,7 @@
 <com.velqis.launcher.widget.WidgetCell xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
+    android:background="@drawable/bg_widget_cell_tile"
     android:layout_marginStart="@dimen/widget_cell_horizontal_padding"
     android:layout_marginEnd="@dimen/widget_cell_horizontal_padding"
     android:layout_weight="1"

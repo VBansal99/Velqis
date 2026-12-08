@@ -19,7 +19,7 @@ import static com.velqis.launcher.settings.SettingsActivity.EXTRA_FRAGMENT_HIGHL
 import static com.velqis.launcher.util.Executors.MAIN_EXECUTOR;
 import static com.velqis.launcher.util.SettingsCache.NOTIFICATION_BADGING_URI;
 
-import android.app.AlertDialog;
+import com.velqis.launcher.views.ModernSheet;
 import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Context;
@@ -157,7 +157,7 @@ public class NotificationDotsPreference extends Preference
             final Context context = getActivity();
             String msg = context.getString(R.string.msg_missing_notification_access,
                     context.getString(R.string.derived_app_name));
-            return new AlertDialog.Builder(context)
+            return new ModernSheet.Builder(context)
                     .setTitle(R.string.title_missing_notification_access)
                     .setMessage(msg)
                     .setNegativeButton(android.R.string.cancel, null)

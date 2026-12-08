@@ -238,11 +238,96 @@ public class AllAppsTransitionController
         getAppsViewProgressTranslationY().setValue(mProgress * shiftRange);
         mLauncher.onAllAppsTransition(1 - progress);
         applyWindowBlur(1 - progress);
+        applyIconCascade(1 - progress);
 
         boolean hasScrim = progress < NAV_BAR_COLOR_FORCE_UPDATE_THRESHOLD
                 && mLauncher.getAppsView().getNavBarScrimHeight() > 0;
         mLauncher.getSystemUiController().updateUiState(
                 UI_STATE_ALL_APPS, hasScrim ? mNavScrimFlag : 0);
+    }
+
+    private static final float ENTRANCE_RISE_DP = 56f;
+    private static final float ENTRANCE_START_SCALE = 0.7f;
+    private static final long ENTRANCE_DURATION_MS = 520;
+    private static final long ENTRANCE_ROW_DELAY_MS = 38;
+    private static final long ENTRANCE_COL_DELAY_MS = 16;
+    private static final long ENTRANCE_MAX_DELAY_MS = 420;
+    private boolean mEntrancePlayed = false;
+
+    /**
+     * Plays a staggered "pop-in" for the icons the moment the drawer starts opening: icons rise,
+     * grow and fade in as a diagonal wave from the top-left to the bottom-right, settling with a
+     * slight overshoot. It is time based (not tied to the finger), so it always feels fluid; it is
+     * cancelled and reset as soon as the drawer closes again. Only alpha, translation and scale
+     * are animated, so it stays cheap on the GPU.
+     */
+    private void applyIconCascade(float open) {
+        AllAppsRecyclerView rv = mLauncher.getAppsView().getActiveRecyclerView();
+        if (rv == null) {
+            return;
+        }
+        if (open <= 0.001f) {
+            if (mEntrancePlayed) {
+                resetIconCascade(rv);
+                mEntrancePlayed = false;
+                mLauncher.getWorkspace().playIconsEntrance();
+            }
+            return;
+        }
+        if (!mEntrancePlayed && open > 0.02f && !mLauncher.getAppsView().isSearching()) {
+            mEntrancePlayed = true;
+            rv.blockScrollEffectFor(ENTRANCE_DURATION_MS + ENTRANCE_MAX_DELAY_MS + 100);
+            playIconEntrance(rv);
+        }
+    }
+
+    private void playIconEntrance(AllAppsRecyclerView rv) {
+        float density = mLauncher.getResources().getDisplayMetrics().density;
+        float rise = ENTRANCE_RISE_DP * density;
+        int columns = Math.max(1, mLauncher.getDeviceProfile().numShownAllAppsColumns);
+        int childWidth = Math.max(1, rv.getWidth() / columns);
+        int rowTop = -1;
+        int row = -1;
+        for (int i = 0; i < rv.getChildCount(); i++) {
+            View child = rv.getChildAt(i);
+            if (!(child instanceof com.velqis.launcher.BubbleTextView)) {
+                continue;
+            }
+            if (child.getTop() != rowTop) {
+                rowTop = child.getTop();
+                row++;
+            }
+            int col = Math.min(columns - 1, Math.max(0, child.getLeft() / childWidth));
+            long delay = Math.min(ENTRANCE_MAX_DELAY_MS,
+                    row * ENTRANCE_ROW_DELAY_MS + col * ENTRANCE_COL_DELAY_MS);
+            child.animate().cancel();
+            child.setAlpha(0f);
+            child.setTranslationY(rise);
+            child.setScaleX(ENTRANCE_START_SCALE);
+            child.setScaleY(ENTRANCE_START_SCALE);
+            child.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setStartDelay(delay)
+                    .setDuration(ENTRANCE_DURATION_MS)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.15f))
+                    .start();
+        }
+    }
+
+    private void resetIconCascade(AllAppsRecyclerView rv) {
+        for (int i = 0; i < rv.getChildCount(); i++) {
+            View child = rv.getChildAt(i);
+            if (child instanceof com.velqis.launcher.BubbleTextView) {
+                child.animate().cancel();
+                child.setAlpha(1f);
+                child.setTranslationY(0f);
+                child.setScaleX(1f);
+                child.setScaleY(1f);
+            }
+        }
     }
 
     /** Blurs the wallpaper behind the launcher window as the drawer opens (glass backdrop). */

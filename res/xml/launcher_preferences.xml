@@ -14,6 +14,7 @@
 -->
 
 <androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:launcher="http://schemas.android.com/apk/res-auto">
 
     <com.velqis.launcher.settings.NotificationDotsPreference
@@ -47,6 +48,44 @@
         android:title="@string/allow_rotation_title"
         launcher:logIdOff="616"
         launcher:logIdOn="615" />
+
+    <com.velqis.launcher.settings.IconStylePreference
+        android:key="pref_icon_style" />
+
+    <SwitchPreference
+        android:defaultValue="false"
+        android:key="pref_hide_home_labels"
+        android:persistent="true"
+        android:summary="@string/hide_home_labels_desc"
+        android:title="@string/hide_home_labels_title" />
+
+    <SwitchPreference
+        android:defaultValue="false"
+        android:key="pref_group_by_category"
+        android:persistent="true"
+        android:summary="@string/group_by_category_desc"
+        android:title="@string/group_by_category_title" />
+
+    <SwitchPreference
+        android:defaultValue="false"
+        android:key="pref_double_tap_lock"
+        android:persistent="true"
+        android:summary="@string/double_tap_lock_desc"
+        android:title="@string/double_tap_lock_title" />
+
+    <SwitchPreference
+        android:defaultValue="true"
+        android:key="pref_swipe_down_search"
+        android:persistent="true"
+        android:summary="@string/swipe_down_search_desc"
+        android:title="@string/swipe_down_search_title" />
+
+    <SwitchPreference
+        android:defaultValue="true"
+        android:key="pref_smooth_page_transition"
+        android:persistent="true"
+        android:summary="@string/smooth_page_transition_desc"
+        android:title="@string/smooth_page_transition_title" />
 
     <SwitchPreference
         android:defaultValue="false"

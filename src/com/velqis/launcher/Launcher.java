@@ -2171,6 +2171,13 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
 
         RunnableList result = super.startActivitySafely(v, intent, item);
+        if (result != null && intent != null && intent.getComponent() != null) {
+            com.velqis.launcher.allapps.AppUsageTracker.record(
+                    this, intent.getComponent().getPackageName());
+            // Refresh the drawer's Recent / Most used rows once the launch animation is under way.
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                    () -> getAppsView().getAppsStore().refresh(), 900);
+        }
         if (result != null && v instanceof BubbleTextView) {
             // This is set to the view that launched the activity that navigated the user away
             // from launcher. Since there is no callback for when the activity has finished
@@ -2804,8 +2811,7 @@ public class Launcher extends StatefulActivity<LauncherState>
      * Shows the default options popup
      */
     public void showDefaultOptions(float x, float y) {
-        OptionsPopupView.show(this, getPopupTarget(x, y), OptionsPopupView.getOptions(this),
-                false);
+        com.velqis.launcher.views.HomeMenuSheet.show(this);
     }
 
     @Override
@@ -3150,7 +3156,8 @@ public class Launcher extends StatefulActivity<LauncherState>
     }
 
     public Stream<SystemShortcut.Factory> getSupportedShortcuts() {
-        return Stream.of(APP_INFO, WIDGETS, INSTALL);
+        return Stream.of(com.velqis.launcher.popup.SystemShortcut.DETAILS, APP_INFO, WIDGETS,
+                INSTALL);
     }
 
     /**

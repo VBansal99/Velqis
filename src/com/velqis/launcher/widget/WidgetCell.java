@@ -292,8 +292,11 @@ public class WidgetCell extends LinearLayout {
     private void initPreviewContainerSizeAndScale() {
         WidgetPreviewContainerSize previewSize = WidgetPreviewContainerSize.Companion.forItem(mItem,
                 mActivity.getDeviceProfile());
-        mPreviewContainerSize = WidgetSizes.getWidgetSizePx(mActivity.getDeviceProfile(),
+        Size fullSize = WidgetSizes.getWidgetSizePx(mActivity.getDeviceProfile(),
                 previewSize.spanX, previewSize.spanY);
+        // Compact previews so several widgets fit on screen without dead space around them.
+        mPreviewContainerSize = new Size(Math.round(fullSize.getWidth() * 0.46f),
+                Math.round(fullSize.getHeight() * 0.46f));
 
         float scaleX = (float) mPreviewContainerSize.getWidth() / mWidgetSize.getWidth();
         float scaleY = (float) mPreviewContainerSize.getHeight() / mWidgetSize.getHeight();

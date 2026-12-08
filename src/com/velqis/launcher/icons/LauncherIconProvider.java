@@ -72,7 +72,9 @@ public class LauncherIconProvider extends IconProvider {
 
     @Override
     public String getSystemIconState() {
-        return super.getSystemIconState() + (mSupportsIconTheme ? ",with-theme" : ",no-theme");
+        return super.getSystemIconState() + (mSupportsIconTheme ? ",with-theme" : ",no-theme")
+                + ",shape=" + com.velqis.launcher.graphics.IconShapeOverride.getShapeKey(mContext)
+                + ",border=" + com.velqis.launcher.graphics.IconShapeOverride.getBorderKey(mContext);
     }
 
     @Override

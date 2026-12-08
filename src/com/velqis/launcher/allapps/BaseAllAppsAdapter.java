@@ -43,6 +43,8 @@ import com.velqis.launcher.BubbleTextView;
 import com.android.launcher3.Flags;
 import com.velqis.launcher.LauncherPrefs;
 import com.velqis.launcher.R;
+import com.velqis.launcher.allapps.search.ContactRowBinder;
+import com.velqis.launcher.allapps.search.ContactSearchResult;
 import com.velqis.launcher.allapps.search.SearchAdapterProvider;
 import com.velqis.launcher.model.data.AppInfo;
 import com.velqis.launcher.views.ActivityContext;
@@ -69,7 +71,10 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
     public static final int VIEW_TYPE_PRIVATE_SPACE_HEADER = 1 << 6;
     public static final int VIEW_TYPE_PRIVATE_SPACE_SYS_APPS_DIVIDER = 1 << 7;
     public static final int VIEW_TYPE_BOTTOM_VIEW_TO_SCROLL_TO = 1 << 8;
-    public static final int NEXT_ID = 9;
+    public static final int VIEW_TYPE_CONTACT = 1 << 9;
+    public static final int VIEW_TYPE_SECTION_TITLE = 1 << 10;
+    public static final int VIEW_TYPE_QUICK_ANSWER = 1 << 11;
+    public static final int NEXT_ID = 12;
 
     // Common view type masks
     public static final int VIEW_TYPE_MASK_DIVIDER = VIEW_TYPE_ALL_APPS_DIVIDER;
@@ -109,6 +114,15 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         public int rowAppIndex;
         // The associated ItemInfoWithIcon for the item
         public AppInfo itemInfo = null;
+        // Contact payload for VIEW_TYPE_CONTACT rows
+        public ContactSearchResult contact = null;
+        // Title text for VIEW_TYPE_SECTION_TITLE rows
+        public CharSequence sectionTitle = null;
+        // 0 = normal app; 1/2 = app shown inside the Recent / Most used glass card
+        public int cardGroup = 0;
+        // Expression and result for VIEW_TYPE_QUICK_ANSWER rows
+        public String answerExpression = null;
+        public String answerValue = null;
         // Private App Decorator
         public SectionDecorationInfo decorationInfo = null;
         public AdapterItem(int viewType) {
@@ -121,6 +135,25 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         public static AdapterItem asApp(AppInfo appInfo) {
             AdapterItem item = new AdapterItem(VIEW_TYPE_ICON);
             item.itemInfo = appInfo;
+            return item;
+        }
+
+        public static AdapterItem asQuickAnswer(String expression, String value) {
+            AdapterItem item = new AdapterItem(VIEW_TYPE_QUICK_ANSWER);
+            item.answerExpression = expression;
+            item.answerValue = value;
+            return item;
+        }
+
+        public static AdapterItem asSectionTitle(CharSequence title) {
+            AdapterItem item = new AdapterItem(VIEW_TYPE_SECTION_TITLE);
+            item.sectionTitle = title;
+            return item;
+        }
+
+        public static AdapterItem asContact(ContactSearchResult contact) {
+            AdapterItem item = new AdapterItem(VIEW_TYPE_CONTACT);
+            item.contact = contact;
             return item;
         }
 
@@ -147,7 +180,11 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
          * as well. Returning true will prevent redrawing of thee item.
          */
         public boolean isContentSame(AdapterItem other) {
-            return itemInfo == null && other.itemInfo == null;
+            return itemInfo == null && other.itemInfo == null
+                    && java.util.Objects.equals(contact, other.contact)
+                    && java.util.Objects.equals(sectionTitle, other.sectionTitle)
+                    && java.util.Objects.equals(answerValue, other.answerValue)
+                    && java.util.Objects.equals(answerExpression, other.answerExpression);
         }
 
         @Nullable
@@ -233,6 +270,15 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 icon.getLayoutParams().height =
                         mActivityContext.getDeviceProfile().allAppsCellHeightPx;
                 return new ViewHolder(icon);
+            case VIEW_TYPE_QUICK_ANSWER:
+                return new ViewHolder(mLayoutInflater.inflate(
+                        R.layout.search_result_answer, parent, false));
+            case VIEW_TYPE_SECTION_TITLE:
+                return new ViewHolder(mLayoutInflater.inflate(
+                        R.layout.all_apps_section_title, parent, false));
+            case VIEW_TYPE_CONTACT:
+                return new ViewHolder(mLayoutInflater.inflate(
+                        R.layout.search_result_contact, parent, false));
             case VIEW_TYPE_EMPTY_SEARCH:
                 return new ViewHolder(mLayoutInflater.inflate(R.layout.all_apps_empty_search,
                         parent, false));
@@ -267,6 +313,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 BubbleTextView icon = (BubbleTextView) holder.itemView;
                 icon.reset();
                 icon.applyFromApplicationInfo(adapterItem.itemInfo);
+                icon.setUsageHeat(adapterItem.itemInfo == null ? 0f
+                        : com.velqis.launcher.allapps.AppUsageTracker.heatFor(mActivityContext,
+                                adapterItem.itemInfo.componentName.getPackageName()));
                 icon.setOnFocusChangeListener(mIconFocusListener);
                 PrivateProfileManager privateProfileManager = mApps.getPrivateProfileManager();
                 if (privateProfileManager != null) {
@@ -290,6 +339,37 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                         adapterItem.decorationInfo = null;
                         icon.setVisibility(GONE);
                     }
+                }
+                break;
+            }
+            case VIEW_TYPE_QUICK_ANSWER: {
+                AdapterItem answer = mApps.getAdapterItems().get(position);
+                ((TextView) holder.itemView.findViewById(R.id.answer_expression))
+                        .setText(answer.answerExpression);
+                ((TextView) holder.itemView.findViewById(R.id.answer_value))
+                        .setText("= " + answer.answerValue);
+                holder.itemView.setOnClickListener(v -> {
+                    android.content.ClipboardManager cm = v.getContext().getSystemService(
+                            android.content.ClipboardManager.class);
+                    if (cm != null) {
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText(
+                                "result", answer.answerValue));
+                        android.widget.Toast.makeText(v.getContext(),
+                                R.string.quick_answer_copied,
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                });
+                break;
+            }
+            case VIEW_TYPE_SECTION_TITLE: {
+                ((TextView) holder.itemView).setText(
+                        mApps.getAdapterItems().get(position).sectionTitle);
+                break;
+            }
+            case VIEW_TYPE_CONTACT: {
+                ContactSearchResult contact = mApps.getAdapterItems().get(position).contact;
+                if (contact != null) {
+                    ContactRowBinder.bind(holder.itemView, contact);
                 }
                 break;
             }

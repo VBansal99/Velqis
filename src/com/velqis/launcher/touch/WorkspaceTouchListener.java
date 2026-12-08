@@ -192,6 +192,48 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
     }
 
     @Override
+    public boolean onDoubleTap(MotionEvent event) {
+        if (mLauncher.isInState(NORMAL) && com.velqis.launcher.LauncherPrefs.getPrefs(mLauncher)
+                .getBoolean(com.velqis.launcher.gestures.LockScreenAdmin.KEY_DOUBLE_TAP_LOCK,
+                        false)) {
+            cancelLongPress();
+            com.velqis.launcher.gestures.LockScreenAdmin.lockOrRequest(mLauncher);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
+        // A quick, mostly vertical downward swipe on the empty home screen opens search.
+        if (e1 != null && mLauncher.isInState(NORMAL)
+                && velocityY > 1800 && Math.abs(velocityY) > 2 * Math.abs(velocityX)
+                && e2.getY() - e1.getY() > 3 * mTouchSlop
+                && com.velqis.launcher.LauncherPrefs.getPrefs(mLauncher).getBoolean("pref_swipe_down_search", true)) {
+            cancelLongPress();
+            mLauncher.getStateManager().goToState(ALL_APPS, true,
+                    new com.velqis.launcher.anim.AnimationSuccessListener() {
+                        @Override
+                        public void onAnimationSuccess(android.animation.Animator animator) {
+                            android.widget.EditText search =
+                                    mLauncher.getAppsView().getSearchUiManager().getEditText();
+                            if (search != null) {
+                                search.requestFocus();
+                                android.view.inputmethod.InputMethodManager imm =
+                                        mLauncher.getSystemService(
+                                                android.view.inputmethod.InputMethodManager.class);
+                                if (imm != null) {
+                                    imm.showSoftInput(search, 0);
+                                }
+                            }
+                        }
+                    });
+            return true;
+        }
+        return false;
+    }
+
+    @Override
     public void onLongPress(MotionEvent event) {
         maybeShowMenu();
     }

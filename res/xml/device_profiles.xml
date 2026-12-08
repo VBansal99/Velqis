@@ -120,16 +120,19 @@
         launcher:deviceCategory="phone|multi_display"
         launcher:inlineNavButtonsEndSpacing="@dimen/taskbar_button_margin_split"
         launcher:name="5_by_5"
+        launcher:numAllAppsColumns="4"
         launcher:numColumns="5"
         launcher:numExtendedHotseatIcons="6"
         launcher:numFolderColumns="4"
         launcher:numFolderRows="4"
         launcher:numHotseatIcons="5"
-        launcher:numRows="7">
+        launcher:numRows="8">
 
         <display-option
             launcher:allAppsBorderSpace="16"
-            launcher:allAppsCellHeight="104"
+            launcher:allAppsIconSize="64"
+            launcher:allAppsIconTextSize="13.0"
+            launcher:allAppsCellHeight="124"
             launcher:canBeDefault="true"
             launcher:iconImageSize="60"
             launcher:iconTextSize="14.4"
@@ -139,7 +142,9 @@
 
         <display-option
             launcher:allAppsBorderSpace="16"
-            launcher:allAppsCellHeight="104"
+            launcher:allAppsIconSize="64"
+            launcher:allAppsIconTextSize="13.0"
+            launcher:allAppsCellHeight="124"
             launcher:canBeDefault="true"
             launcher:iconImageSize="60"
             launcher:iconTextSize="14.4"
@@ -149,7 +154,9 @@
 
         <display-option
             launcher:allAppsBorderSpace="16"
-            launcher:allAppsCellHeight="104"
+            launcher:allAppsIconSize="64"
+            launcher:allAppsIconTextSize="13.0"
+            launcher:allAppsCellHeight="124"
             launcher:canBeDefault="true"
             launcher:iconImageSize="48"
             launcher:iconTextSize="13.0"

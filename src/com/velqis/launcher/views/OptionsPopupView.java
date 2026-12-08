@@ -203,7 +203,17 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
                 R.string.styles_wallpaper_button_text,
                 R.drawable.ic_palette,
                 IGNORE,
-                OptionsPopupView::startWallpaperPicker));
+                OptionsPopupView::showWallpaperStyle));
+        options.add(new OptionItem(launcher,
+                R.string.arrange_icons_title,
+                R.drawable.ic_arrange_icons,
+                IGNORE,
+                OptionsPopupView::showArrangeIcons));
+        options.add(new OptionItem(launcher,
+                R.string.icon_style_title,
+                R.drawable.ic_icon_style,
+                IGNORE,
+                OptionsPopupView::showIconStyle));
         if (WIDGETS_ENABLED) {
             options.add(new OptionItem(launcher,
                     R.string.widget_button_text,
@@ -226,6 +236,22 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
         return options;
     }
 
+    private static boolean showWallpaperStyle(View view) {
+        WallpaperStyleSheet.show(Launcher.getLauncher(view.getContext()));
+        return true;
+    }
+
+    private static boolean showArrangeIcons(View view) {
+        Launcher launcher = Launcher.getLauncher(view.getContext());
+        ArrangeSheet.show(launcher);
+        return true;
+    }
+
+    private static boolean showIconStyle(View view) {
+        IconStyleDialog.show(Launcher.getLauncher(view.getContext()));
+        return true;
+    }
+
     private static boolean enterHomeGardening(View view) {
         Launcher launcher = Launcher.getLauncher(view.getContext());
         launcher.getStateManager().goToState(EDIT_MODE);
@@ -233,7 +259,8 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
     }
 
     private static boolean onWidgetsClicked(View view) {
-        return openWidgets(Launcher.getLauncher(view.getContext())) != null;
+        WidgetStudioSheet.show(Launcher.getLauncher(view.getContext()));
+        return true;
     }
 
     /** Returns WidgetsFullSheet that was opened, or null if nothing was opened. */

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="settings_bg">#0D0F14</color>
+    <color name="sheet_bg">#F01B1E26</color>
+    <color name="sheet_text_primary">#F2F3F7</color>
+    <color name="sheet_text_secondary">#A9ADBA</color>
+    <color name="sheet_handle">#44FFFFFF</color>
+    <color name="sheet_accent">#7BA8FF</color>
+    <color name="sheet_on_accent">#0B1530</color>
+    <color name="sheet_ripple">#33FFFFFF</color>
+    <color name="sheet_tile_bg">#1FFFFFFF</color>
+    <color name="sheet_tile_selected_bg">#407BA8FF</color>
+</resources>

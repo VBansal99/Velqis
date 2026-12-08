@@ -40,6 +40,7 @@ public class DefaultAppSearchAlgorithm implements SearchAlgorithm<AdapterItem> {
 
     private static final int MAX_RESULTS_COUNT = 5;
 
+    private final android.content.Context mContext;
     private final LauncherAppState mAppState;
     private final Handler mResultHandler;
     private final boolean mAddNoResultsMessage;
@@ -49,6 +50,7 @@ public class DefaultAppSearchAlgorithm implements SearchAlgorithm<AdapterItem> {
     }
 
     public DefaultAppSearchAlgorithm(Context context, boolean addNoResultsMessage) {
+        mContext = context.getApplicationContext();
         mAppState = LauncherAppState.getInstance(context);
         mResultHandler = new Handler(MAIN_EXECUTOR.getLooper());
         mAddNoResultsMessage = addNoResultsMessage;
@@ -65,6 +67,13 @@ public class DefaultAppSearchAlgorithm implements SearchAlgorithm<AdapterItem> {
     public void doSearch(String query, SearchCallback<AdapterItem> callback) {
         mAppState.getModel().enqueueModelUpdateTask((taskController, dataModel, apps) ->  {
             ArrayList<AdapterItem> result = getTitleMatchResult(apps.data, query);
+            String answer = QuickAnswer.evaluate(query);
+            if (answer != null) {
+                result.add(0, AdapterItem.asQuickAnswer(query.trim(), answer));
+            }
+            for (ContactSearchResult contact : ContactSearcher.search(mContext, query)) {
+                result.add(AdapterItem.asContact(contact));
+            }
             if (mAddNoResultsMessage && result.isEmpty()) {
                 result.add(getEmptyMessageAdapterItem(query));
             }

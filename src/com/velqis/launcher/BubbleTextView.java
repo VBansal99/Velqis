@@ -111,6 +111,13 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     public static final String TAG = "BubbleTextView";
 
     public static final int DISPLAY_WORKSPACE = 0;
+    public static final String KEY_HIDE_HOME_LABELS = "pref_hide_home_labels";
+
+    /** Whether the user chose to hide app names on the home screen. */
+    public static boolean hideHomeLabels(Context context) {
+        return LauncherPrefs.getPrefs(context).getBoolean(KEY_HIDE_HOME_LABELS, false);
+    }
+
     public static final int DISPLAY_ALL_APPS = 1;
     public static final int DISPLAY_FOLDER = 2;
     public static final int DISPLAY_TASKBAR = 5;
@@ -708,8 +715,39 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         super.onDraw(canvas);
     }
 
+    private float mUsageHeat = 0f;
+    private final Rect mHeatBounds = new Rect();
+    private final android.graphics.Paint mHeatPaint =
+            new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+    /** Sets how "hot" (frequently used) this icon is, 0..1. A soft accent glow is drawn behind it. */
+    public void setUsageHeat(float heat) {
+        if (mUsageHeat != heat) {
+            mUsageHeat = heat;
+            invalidate();
+        }
+    }
+
+    private void drawUsageHeat(Canvas canvas) {
+        if (mUsageHeat <= 0f || mDisplay != DISPLAY_ALL_APPS) {
+            return;
+        }
+        getIconBounds(mHeatBounds);
+        final float cx = mHeatBounds.exactCenterX();
+        final float cy = mHeatBounds.exactCenterY();
+        final float radius = mHeatBounds.width() * 0.8f;
+        final int accent = getContext().getColor(R.color.sheet_accent);
+        final int core = androidx.core.graphics.ColorUtils.setAlphaComponent(
+                accent, Math.round(120 * mUsageHeat));
+        mHeatPaint.setShader(new android.graphics.RadialGradient(cx, cy, radius,
+                new int[]{core, androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0)},
+                new float[]{0.55f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+        canvas.drawCircle(cx, cy, radius, mHeatPaint);
+    }
+
     @Override
     public void onDraw(Canvas canvas) {
+        drawUsageHeat(canvas);
         super.onDraw(canvas);
         drawDotIfNecessary(canvas);
         drawRunningAppIndicatorIfNecessary(canvas);
@@ -982,6 +1020,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     public boolean shouldTextBeVisible() {
+        if (mDisplay == DISPLAY_WORKSPACE && hideHomeLabels(getContext())) {
+            return false;
+        }
         // Text should be visible everywhere but the hotseat.
         Object tag = getParent() instanceof FolderIcon ? ((View) getParent()).getTag() : getTag();
         ItemInfo info = tag instanceof ItemInfo ? (ItemInfo) tag : null;
