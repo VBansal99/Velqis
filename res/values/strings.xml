@@ -611,17 +611,18 @@
     <string name="themed_icons_desc" translatable="false">Themed Icons</string>
     <string name="recents_clear_service_label" translatable="false">Velqis: clear Recents</string>
     <string name="recents_clear_service_desc" translatable="false">When the Recents screen opens, presses its Clear all button and returns home. Only the Recents window is read.</string>
+    <string name="download_watcher_label">Velqis: show downloads</string>
     <string name="terminal_theme_title">Terminal theme</string>
     <string name="terminal_font_title">Terminal font</string>
     <string-array name="terminal_theme_names">
         <item>Matrix</item><item>Razer Green</item><item>ROG Red</item><item>Cyberpunk</item>
         <item>Synthwave</item><item>Aurora</item><item>Alienware</item><item>Amber CRT</item>
-        <item>Dracula</item><item>Nord</item><item>Monokai</item><item>Mono Black</item>
+        <item>Dracula</item><item>Nord</item><item>Monokai</item><item>Mono Black</item><item>RGB Cycle</item>
     </string-array>
     <string-array name="terminal_theme_values">
         <item>matrix</item><item>razer</item><item>rog-red</item><item>cyberpunk</item>
         <item>synthwave</item><item>aurora</item><item>alienware</item><item>amber-crt</item>
-        <item>dracula</item><item>nord</item><item>monokai</item><item>mono-black</item>
+        <item>dracula</item><item>nord</item><item>monokai</item><item>mono-black</item><item>rgb</item>
     </string-array>
     <string-array name="terminal_font_names">
         <item>JetBrains Mono</item><item>System Mono</item><item>Courier</item>

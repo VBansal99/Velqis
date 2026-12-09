@@ -47,7 +47,7 @@ public final class TerminalHeaderView extends TextView {
                 .format(new Date());
         int pct = SystemInfo.batteryPercent(c);
         String right = time + "  " + SystemInfo.networkShort(c) + "  "
-                + (pct < 0 ? "--" : pct + "%");
+                + (pct < 0 ? "--" : pct + "%" + (SystemInfo.isCharging(c) ? " ⚡" : ""));
         SpannableStringBuilder sb = new SpannableStringBuilder();
         sb.append("root@velqis:~#");
         sb.setSpan(new ForegroundColorSpan(green), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

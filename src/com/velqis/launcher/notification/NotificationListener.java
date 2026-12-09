@@ -206,6 +206,7 @@ public class NotificationListener extends NotificationListenerService {
     public void onListenerConnected() {
         super.onListenerConnected();
         sIsConnected = true;
+        com.velqis.launcher.terminal.DownloadWatcher.onListenerConnected(this);
 
         // Register an observer to rebind the notification listener when dots are re-enabled.
         mSettingsCache = SettingsCache.INSTANCE.get(this);
@@ -238,6 +239,7 @@ public class NotificationListener extends NotificationListenerService {
     @Override
     public void onNotificationPosted(final StatusBarNotification sbn) {
         if (sbn != null) {
+            com.velqis.launcher.terminal.DownloadWatcher.onNotificationPosted(this, sbn);
             mWorkerHandler.obtainMessage(MSG_NOTIFICATION_POSTED, sbn).sendToTarget();
         }
     }
@@ -245,6 +247,7 @@ public class NotificationListener extends NotificationListenerService {
     @Override
     public void onNotificationRemoved(final StatusBarNotification sbn) {
         if (sbn != null) {
+            com.velqis.launcher.terminal.DownloadWatcher.onNotificationRemoved(this);
             mWorkerHandler.obtainMessage(MSG_NOTIFICATION_REMOVED, sbn).sendToTarget();
         }
     }

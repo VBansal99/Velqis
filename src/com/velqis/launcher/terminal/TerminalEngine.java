@@ -27,7 +27,7 @@ public final class TerminalEngine {
             "help", "apps", "search", "open", "settings", "battery", "storage", "network",
             "wifi", "bluetooth", "clear", "history", "theme", "system", "ram",
             "focus", "shield", "studio", "recon", "set", "autoclear", "bars", "uninstall",
-            "font"));
+            "font", "work", "gate", "pomo", "schedule", "alias", "unalias", "stats", "i", "mic", "notifs"));
     private static final String KEY_STUDIO = "terminal_studio_pkg";
 
     private final Context mContext;
@@ -111,6 +111,8 @@ public final class TerminalEngine {
         public boolean clear;
         /** The activity must be recreated to apply a new theme or font. */
         public boolean recreate;
+        /** Start speech recognition and run what was said. */
+        public boolean voice;
     }
 
     public Result execute(String line) {
@@ -125,18 +127,45 @@ public final class TerminalEngine {
         String arg = parts.length > 1 ? parts[1].trim() : "";
         switch (cmd) {
             case "help":
-                r.lines.add("commands:");
-                r.lines.add("  apps              list installed apps");
-                r.lines.add("  search <name>     find apps by name");
-                r.lines.add("  open <name>       launch an app");
-                r.lines.add("  uninstall <name>  remove an app (system asks to confirm)");
-                r.lines.add("  theme [name]      list or set colour theme  |  font [name]");
-                r.lines.add("  settings          open Android settings");
-                r.lines.add("  system            device dashboard");
+                r.lines.add("VELQIS COMMANDS  (leading ./ is optional)");
+                r.lines.add("");
+                r.lines.add("APPS");
+                r.lines.add("  apps                 list every installed app");
+                r.lines.add("  search <name>        find apps by name");
+                r.lines.add("  open <name>          launch an app (or just type its name)");
+                r.lines.add("  uninstall <name>     remove an app (system asks to confirm)");
+                r.lines.add("");
+                r.lines.add("FOCUS");
+                r.lines.add("  pomo <min>|stop      focus timer; non-work apps are held back");
+                r.lines.add("  work [add|rm <app>]  apps allowed while focus is on");
+                r.lines.add("  schedule HH:MM-HH:MM daily focus hours  |  schedule off");
+                r.lines.add("  gate [add|rm <app>]  app needs 'i am sure <app>' to open");
+                r.lines.add("  i am sure <app>      open a held-back app for 60s");
+                r.lines.add("  stats                apps you opened today");
+                r.lines.add("  notifs               recent notifications (needs notification access)");
+                r.lines.add("  mic                  speak a command");
+                r.lines.add("");
+                r.lines.add("LOOK");
+                r.lines.add("  theme [name]         list / set colour theme (rgb cycles)");
+                r.lines.add("  font [name]          list / set font");
+                r.lines.add("  bars                 toggle status/nav bars on home");
+                r.lines.add("");
+                r.lines.add("SYSTEM");
+                r.lines.add("  system               device dashboard");
                 r.lines.add("  battery | ram | storage | network | wifi | bluetooth");
-                r.lines.add("  history | clear | clear apps | autoclear (recents button clears all) | theme | help");
-                r.lines.add("scripts: ./focus.sh ./shield.sh ./studio.sh ./recon.sh");
-                r.lines.add("  set studio <app>  choose the app ./studio.sh opens");
+                r.lines.add("  settings             open Android settings");
+                r.lines.add("  autoclear            recents button clears all apps");
+                r.lines.add("  clear [apps]         clear screen / close recent apps");
+                r.lines.add("");
+                r.lines.add("SCRIPTS");
+                r.lines.add("  ./focus.sh ./shield.sh ./studio.sh ./recon.sh");
+                r.lines.add("  set studio <app>     app that ./studio.sh opens");
+                r.lines.add("");
+                r.lines.add("SHELL");
+                r.lines.add("  alias <n> <cmd>      shortcut, e.g. alias w work add chrome");
+                r.lines.add("  unalias <n>  |  alias (list)");
+                r.lines.add("  history              commands you typed");
+                r.lines.add("  help                 this list");
                 r.lines.add("any other text searches apps.");
                 break;
             case "apps": {
@@ -168,6 +197,136 @@ public final class TerminalEngine {
                 for (AppInfo a : hits) {
                     r.lines.add("  ./" + String.valueOf(a.title).toLowerCase(Locale.ROOT)
                             .replace(' ', '-'));
+                }
+                break;
+            }
+            case "work":
+            case "gate": {
+                boolean work = cmd.equals("work");
+                java.util.Set<String> set = work ? FocusGuard.workApps(mContext)
+                        : FocusGuard.gates(mContext);
+                String[] w = arg.split("\\s+", 2);
+                if (arg.isEmpty() || w[0].equals("list")) {
+                    r.lines.add(cmd + ": " + (set.isEmpty() ? "(none)" : ""));
+                    for (String p : set) {
+                        r.lines.add("  " + labelOf(p));
+                    }
+                    break;
+                }
+                boolean add = w[0].equals("add");
+                boolean rm = w[0].equals("rm");
+                if ((!add && !rm) || w.length < 2) {
+                    r.lines.add("usage: " + cmd + " add|rm <app>");
+                    break;
+                }
+                List<AppInfo> hits = match(w[1]);
+                if (hits.isEmpty()) {
+                    r.lines.add(cmd + ": '" + w[1] + "': app not found");
+                    break;
+                }
+                String pkg = hits.get(0).componentName.getPackageName();
+                if (add) {
+                    set.add(pkg);
+                } else {
+                    set.remove(pkg);
+                }
+                if (work) {
+                    FocusGuard.setWorkApps(mContext, set);
+                } else {
+                    FocusGuard.setGates(mContext, set);
+                }
+                r.lines.add(cmd + (add ? " + " : " - ") + hits.get(0).title);
+                break;
+            }
+            case "pomo": {
+                if (arg.equals("stop") || arg.equals("off")) {
+                    FocusGuard.stopTimer(mContext);
+                    r.lines.add("pomo: stopped");
+                } else if (arg.matches("\\d{1,3}")) {
+                    int m = Integer.parseInt(arg);
+                    FocusGuard.startTimer(mContext, Math.max(1, m));
+                    r.lines.add("pomo: " + Math.max(1, m) + " min started"
+                            + (FocusGuard.workApps(mContext).isEmpty()
+                            ? " (add apps with 'work add <app>' to hold back others)" : ""));
+                } else {
+                    long left = FocusGuard.timerRemainingMs(mContext) / 60000;
+                    r.lines.add(left > 0 ? "pomo: " + left + " min left" : "usage: pomo <minutes> | pomo stop");
+                }
+                break;
+            }
+            case "schedule": {
+                if (arg.isEmpty()) {
+                    String s = FocusGuard.schedule(mContext);
+                    r.lines.add("schedule: " + (s.isEmpty() ? "off" : s));
+                } else if (arg.equals("off")) {
+                    FocusGuard.setSchedule(mContext, "");
+                    r.lines.add("schedule: off");
+                } else if (FocusGuard.setSchedule(mContext, arg)) {
+                    r.lines.add("schedule: " + arg + " (work apps only in this window)");
+                } else {
+                    r.lines.add("usage: schedule HH:MM-HH:MM | schedule off");
+                }
+                break;
+            }
+            case "alias": {
+                String[] w = arg.split("\\s+", 2);
+                if (arg.isEmpty()) {
+                    java.util.Map<String, String> all = FocusGuard.aliases(mContext);
+                    r.lines.add(all.isEmpty() ? "alias: none. usage: alias <name> <command>" : "aliases:");
+                    for (java.util.Map.Entry<String, String> e : all.entrySet()) {
+                        r.lines.add("  " + e.getKey() + "='" + e.getValue() + "'");
+                    }
+                } else if (w.length < 2) {
+                    r.lines.add("usage: alias <name> <command>");
+                } else if (COMMANDS.contains(w[0])) {
+                    r.lines.add("alias: '" + w[0] + "' is a built-in command");
+                } else {
+                    FocusGuard.setAlias(mContext, w[0], w[1]);
+                    r.lines.add("alias " + w[0] + "='" + w[1] + "'");
+                }
+                break;
+            }
+            case "unalias":
+                FocusGuard.setAlias(mContext, arg, null);
+                r.lines.add("unalias " + arg);
+                break;
+            case "mic":
+                r.voice = true;
+                r.lines.add("listening ...");
+                break;
+            case "notifs": {
+                if (!DownloadWatcher.isEnabled(mContext)) {
+                    r.lines.add("notifs: grant notification access (tap ./enable-downloads)");
+                    break;
+                }
+                List<String> n = DownloadWatcher.recent();
+                r.lines.add(n.isEmpty() ? "notifs: none" : "notifications:");
+                r.lines.addAll(n);
+                break;
+            }
+            case "i": {
+                if (!arg.toLowerCase(Locale.ROOT).startsWith("am sure ")) {
+                    r.lines.add("i: command not found");
+                    break;
+                }
+                List<AppInfo> hits = match(arg.substring(8).trim());
+                if (hits.isEmpty()) {
+                    r.lines.add("i am sure: app not found");
+                    break;
+                }
+                FocusGuard.allowOnce(mContext, hits.get(0).componentName.getPackageName());
+                mLauncher.accept(hits.get(0));
+                r.lines.add("ok. opening " + hits.get(0).title);
+                break;
+            }
+            case "stats": {
+                java.util.List<java.util.Map.Entry<String, Integer>> top =
+                        FocusGuard.topToday(mContext, 8);
+                r.lines.add(top.isEmpty() ? "stats: nothing launched today" : "launches today:");
+                for (java.util.Map.Entry<String, Integer> e : top) {
+                    int n = Math.min(e.getValue(), 20);
+                    r.lines.add("  " + String.format(Locale.US, "%-14s", labelOf(e.getKey()))
+                            + " " + "#".repeat(n) + " " + e.getValue());
                 }
                 break;
             }
@@ -207,7 +366,10 @@ public final class TerminalEngine {
                     r.lines.add("open: '" + arg + "': app not found");
                 } else {
                     AppInfo a = hits.get(0);
-                    r.lines.add("launching " + a.title + " ...");
+                    if (FocusGuard.blockReason(mContext,
+                            a.componentName.getPackageName()) == null) {
+                        r.lines.add("launching " + a.title + " ...");
+                    }
                     mLauncher.accept(a);
                 }
                 break;
@@ -350,6 +512,7 @@ public final class TerminalEngine {
                 } else if (TerminalTheme.isTheme(arg)) {
                     tp.edit().putString(TerminalTheme.PREF_THEME,
                             TerminalTheme.byId(arg).id).apply();
+                    TerminalTheme.refresh();
                     r.lines.add("theme: " + TerminalTheme.byId(arg).id + " applied");
                     r.recreate = true;
                 } else {
@@ -438,6 +601,26 @@ public final class TerminalEngine {
 
     public void launch(AppInfo app) {
         mLauncher.accept(app);
+    }
+
+    /** Replaces a user alias in the first word with its command. */
+    public String expandAlias(String line) {
+        if (line == null) {
+            return null;
+        }
+        String t = line.trim();
+        String[] p = t.split("\\s+", 2);
+        String a = p.length == 0 ? null : FocusGuard.alias(mContext, p[0]);
+        return a == null ? line : (p.length > 1 ? a + " " + p[1] : a);
+    }
+
+    private String labelOf(String pkg) {
+        for (AppInfo a : mApps.get()) {
+            if (a.componentName.getPackageName().equals(pkg)) {
+                return String.valueOf(a.title).toLowerCase(Locale.ROOT).replace(' ', '-');
+            }
+        }
+        return pkg;
     }
 
     private List<AppInfo> sorted() {

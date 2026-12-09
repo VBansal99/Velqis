@@ -752,6 +752,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         final float d = getResources().getDisplayMetrics().density;
         mTileRect.set(getScrollX() + 3 * d, getScrollY() + 3 * d,
                 getScrollX() + getWidth() - 3 * d, getScrollY() + getHeight() - 3 * d);
+        if (com.velqis.launcher.terminal.TerminalTheme.isRgb(getContext())) {
+            com.velqis.launcher.terminal.TerminalTheme.registerLive(this);
+        }
         mHeatPaint.setShader(null);
         mHeatPaint.setStyle(android.graphics.Paint.Style.FILL);
         mHeatPaint.setColor(com.velqis.launcher.terminal.TerminalTheme.surface(getContext()));

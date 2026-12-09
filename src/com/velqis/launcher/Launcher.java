@@ -1033,9 +1033,31 @@ public class Launcher extends StatefulActivity<LauncherState>
         mDragLayer.clearAnimatedView();
     }
 
+    private static final int REQUEST_VOICE = 7731;
+
+    /** Opens the system speech recogniser; the result runs as a terminal command. */
+    public void startVoiceCommand() {
+        try {
+            startActivityForResult(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM),
+                    REQUEST_VOICE);
+        } catch (RuntimeException e) {
+            getAppsView().runVoiceText("");
+        }
+    }
+
     @Override
     public void onActivityResult(
             final int requestCode, final int resultCode, final Intent data) {
+        if (requestCode == REQUEST_VOICE) {
+            java.util.ArrayList<String> said = data == null ? null
+                    : data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if (resultCode == RESULT_OK && said != null && !said.isEmpty()) {
+                getAppsView().runVoiceText(said.get(0));
+            }
+            return;
+        }
         mPendingActivityRequestCode = -1;
         handleActivityResult(requestCode, resultCode, data);
     }
@@ -1315,6 +1337,8 @@ public class Launcher extends StatefulActivity<LauncherState>
     protected void onResume() {
         TraceHelper.INSTANCE.beginSection(ON_RESUME_EVT);
         super.onResume();
+        com.velqis.launcher.terminal.TerminalTheme.refresh();
+        startRgbTicker();
         enterTerminalHome();
 
         if (mDeferOverlayCallbacks) {
@@ -1333,6 +1357,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         ItemInstallQueue.INSTANCE.get(this).pauseModelPush(FLAG_ACTIVITY_PAUSED);
 
         super.onPause();
+        stopRgbTicker();
         mDragController.cancelDrag();
         mLastTouchUpTime = -1;
         mDropTargetBar.animateToVisibility(false);
@@ -2192,6 +2217,14 @@ public class Launcher extends StatefulActivity<LauncherState>
 
     @Override
     public RunnableList startActivitySafely(View v, Intent intent, ItemInfo item) {
+        if (intent != null && intent.getComponent() != null) {
+            String pkg = intent.getComponent().getPackageName();
+            String why = com.velqis.launcher.terminal.FocusGuard.blockReason(this, pkg);
+            if (why != null) {
+                getAppsView().showGate(pkg, item == null ? pkg : String.valueOf(item.title), why);
+                return null;
+            }
+        }
         if (!hasBeenResumed()) {
             RunnableList result = new RunnableList();
             // Workaround an issue where the WM launch animation is clobbered when finishing the
@@ -2215,6 +2248,8 @@ public class Launcher extends StatefulActivity<LauncherState>
         RunnableList result = super.startActivitySafely(v, intent, item);
         if (result != null && intent != null && intent.getComponent() != null) {
             com.velqis.launcher.allapps.AppUsageTracker.record(
+                    this, intent.getComponent().getPackageName());
+            com.velqis.launcher.terminal.FocusGuard.recordLaunch(
                     this, intent.getComponent().getPackageName());
             // Refresh the drawer's Recent / Most used rows once the launch animation is under way.
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
@@ -2867,6 +2902,28 @@ public class Launcher extends StatefulActivity<LauncherState>
      public void collectStateHandlers(List<StateHandler<LauncherState>> out) {
         out.add(getAllAppsController());
         out.add(getWorkspace());
+    }
+
+    private final Runnable mRgbTick = new Runnable() {
+        @Override public void run() {
+            if (!com.velqis.launcher.terminal.TerminalTheme.isRgb(Launcher.this)) {
+                return;
+            }
+            com.velqis.launcher.terminal.TerminalTheme.tickLive();
+            mDragLayer.postDelayed(this, 50);
+        }
+    };
+
+    /** The RGB-cycle theme repaints its borders about 20 times a second while visible. */
+    private void startRgbTicker() {
+        mDragLayer.removeCallbacks(mRgbTick);
+        if (com.velqis.launcher.terminal.TerminalTheme.isRgb(this)) {
+            mDragLayer.post(mRgbTick);
+        }
+    }
+
+    private void stopRgbTicker() {
+        mDragLayer.removeCallbacks(mRgbTick);
     }
 
     private com.velqis.launcher.terminal.TerminalHeaderView mTerminalHeader;

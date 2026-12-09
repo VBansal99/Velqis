@@ -349,6 +349,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         lp.topMargin = Math.round(72 * d);
         addView(mConsole, lp);
+        // Live download progress (needs notification access, see ./enable-downloads).
+        com.velqis.launcher.terminal.DownloadWatcher.setListener(() -> {
+            if (mConsole != null && mConsole.getVisibility() == VISIBLE) {
+                mConsole.updateDownloads();
+            }
+        });
         // Apps load after the first layout: refill the dashboard when the list changes.
         mAllAppsStore.addUpdateListener(() -> {
             if (mConsole != null && mConsole.getVisibility() == VISIBLE) {
@@ -381,11 +387,32 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (mConsole != null) {
             // Fresh screen on every HOME: drop old command output, keep the banner.
             mConsole.clear();
+            playBoot();
             updateConsoleVisibility();
             mConsole.scrollTo(0, 0);
         }
     }
 
+    /** Short boot sequence on HOME; doubles as a status line for the focus rules. */
+    private void playBoot() {
+        final android.content.Context c = getContext();
+        for (int i = 0; i < 3; i++) {
+            final int step = i;
+            postDelayed(() -> {
+                if (mConsole == null) {
+                    return;
+                }
+                int n = mTerminal == null ? 0 : mTerminal.allSorted().size();
+                String s = step == 0 ? "booting velqis ..."
+                        : step == 1 ? (n == 0 ? "[ .. ] loading apps ..."
+                                : "[ ok ] mounted " + n + " apps")
+                        : "[ ok ] focus guard: " + (
+                                com.velqis.launcher.terminal.FocusGuard.focusActive(c)
+                                        ? "ON" : "off");
+                mConsole.printLines(java.util.Collections.singletonList(s));
+            }, i * 160L);
+        }
+    }
     /** Shows the system banner the first time the console is visible. */
     public void updateConsoleVisibility() {
         if (mConsole == null) {
@@ -421,10 +448,49 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     /** Runs a terminal command typed into the prompt. Returns true if handled. */
+    /** Friction barrier: tells why an app was held back and how to open it anyway. */
+    public void showGate(String pkg, String label, String why) {
+        if (mConsole == null) {
+            return;
+        }
+        // Defer so the typed command is echoed before this message.
+        post(() -> showGateNow(label, why));
+    }
+
+    private void showGateNow(String label, String why) {
+        String name = label.toLowerCase(java.util.Locale.ROOT).replace(' ', '-');
+        mConsole.printCommand("./" + name);
+        mConsole.printLines(java.util.Arrays.asList(
+                name + ": held back (" + why + ")",
+                "type '" + com.velqis.launcher.terminal.FocusGuard.PHRASE + " " + name
+                        + "' to open it for 60s"));
+        mSearchUiManager.getEditText().setText("");
+        updateConsoleVisibility();
+        mConsole.scrollTo(0, 0);
+    }
+
+    private com.velqis.launcher.Launcher mLauncherRef() {
+        return getContext() instanceof com.velqis.launcher.Launcher l ? l : null;
+    }
+
+    /** Runs what the speech recogniser heard ("open chrome", "pomo 25" ...). */
+    public void runVoiceText(String text) {
+        String t = text == null ? "" : text.trim().toLowerCase(java.util.Locale.ROOT);
+        if (t.isEmpty()) {
+            mConsole.printLines(java.util.Collections.singletonList("mic: nothing heard"));
+            return;
+        }
+        // Spoken apps work without the word "open".
+        if (!runTerminalCommand(t)) {
+            runTerminalCommand("open " + t);
+        }
+    }
+
     public boolean runTerminalCommand(String line) {
         if (mTerminal == null || !consoleEnabled()) {
             return false;
         }
+        line = mTerminal.expandAlias(line);
         String word = line == null ? "" : line.trim();
         if (!com.velqis.launcher.terminal.TerminalEngine.isCommand(line)) {
             // A single unknown word that matches no app: say so and suggest commands.
@@ -450,6 +516,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         } else {
             mConsole.printCommand(line.trim());
             mConsole.printLines(r.lines);
+        }
+        if (r.voice && mLauncherRef() != null) {
+            mLauncherRef().startVoiceCommand();
         }
         if (r.recreate && getContext() instanceof android.app.Activity act) {
             // Let the confirmation line show, then rebuild every view with the new look.

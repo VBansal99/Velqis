@@ -118,10 +118,30 @@ public final class TerminalConsoleView extends ScrollView {
         final int keepScroll = getScrollY();
         mDash.removeAllViews();
 
+        // ---- focus status (timer or schedule)
+        if (FocusGuard.focusActive(c)) {
+            long ms = FocusGuard.timerRemainingMs(c);
+            String st = ms > 0 ? String.format(java.util.Locale.US, "pomo %02d:%02d left",
+                    ms / 60000, (ms / 1000) % 60) : "work hours " + FocusGuard.schedule(c);
+            TextView f = cell("[ FOCUS ON ]  " + st, 12f);
+            f.setTextColor(TerminalTheme.accent(c));
+            LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            flp.bottomMargin = px(8);
+            mDash.addView(f, flp);
+        }
+
+        // ---- ./downloads (live, only while something is downloading)
+        mDownloads = new LinearLayout(c);
+        mDownloads.setOrientation(LinearLayout.VERTICAL);
+        mDash.addView(mDownloads, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        updateDownloads();
+
         // ---- telemetry bars
         LinearLayout card = card();
         card.addView(barRow("RAM_USED", SystemInfo.ramUsedPercent(c)));
-        card.addView(barRow("PWR_CELL", SystemInfo.batteryPercent(c)));
+        card.addView(barRow(SystemInfo.isCharging(c) ? "PWR_CELL ⚡" : "PWR_CELL", SystemInfo.batteryPercent(c)));
         card.addView(barRow("DISK_USED", SystemInfo.storageUsedPercent()));
         addSpaced(card, 14);
 
@@ -131,7 +151,7 @@ public final class TerminalConsoleView extends ScrollView {
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout chips = new LinearLayout(c);
         chips.setOrientation(LinearLayout.HORIZONTAL);
-        for (String s : new String[] {"./focus.sh", "./shield.sh", "./studio.sh", "./recon.sh",
+        for (String s : new String[] {"./mic", "./focus.sh", "./shield.sh", "./studio.sh", "./recon.sh",
                 "./autoclear.sh"}) {
             TextView chip = cell(s, 12f);
             chip.setOnClickListener(v -> host.run(s));
@@ -191,7 +211,7 @@ public final class TerminalConsoleView extends ScrollView {
         addSpaced(title("ps aux --top", recent.size() + " PIDs"), 12);
         LinearLayout ps = card();
         if (recent.isEmpty()) {
-            ps.addView(row("no history yet", "IDLE", com.velqis.launcher.terminal.TerminalTheme.line(c), null));
+            ps.addView(row("no history yet", "IDLE", com.velqis.launcher.terminal.TerminalTheme.dim(c), null));
         }
         int pid = 1042;
         for (AppInfo a : recent) {
@@ -249,6 +269,62 @@ public final class TerminalConsoleView extends ScrollView {
         mDash.addView(v, lp);
     }
 
+    private LinearLayout mDownloads;
+
+    /** Redraws the downloads block in place (no full dashboard rebuild, scroll is kept). */
+    public void updateDownloads() {
+        if (mDownloads == null) {
+            return;
+        }
+        final Context c = getContext();
+        mDownloads.removeAllViews();
+        java.util.List<DownloadWatcher.Item> list = DownloadWatcher.active();
+        if (!DownloadWatcher.isEnabled(c)) {
+            TextView hint = cell("[ ./enable-downloads ]  tap to show download progress here", 12f);
+            hint.setTextColor(com.velqis.launcher.terminal.TerminalTheme.accent(c));
+            hint.setOnClickListener(v -> {
+                try {
+                    DownloadWatcher.openAccessSettings(c);
+                } catch (RuntimeException e) {
+                    // Settings screen not available on this device.
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = px(6);
+            mDownloads.addView(hint, lp);
+            return;
+        }
+        if (list.isEmpty()) {
+            return;
+        }
+        mDownloads.addView(title("./downloads", list.size() + " active"));
+        LinearLayout box = card();
+        for (DownloadWatcher.Item it : list) {
+            String app = it.app.toUpperCase(java.util.Locale.ROOT);
+            if (app.length() > 11) {
+                app = app.substring(0, 10) + "…";
+            }
+            box.addView(barRow("↓ " + app, it.percent));
+            if (!it.title.isEmpty()) {
+                String t = it.title.length() > 38 ? it.title.substring(0, 37) + "…" : it.title;
+                TextView sub = new TextView(getContext());
+                sub.setTypeface(mMono);
+                sub.setTextSize(11f);
+                sub.setAlpha(0.7f);
+                sub.setSingleLine(true);
+                sub.setTextColor(TerminalTheme.text(getContext()));
+                sub.setText("  " + t);
+                box.addView(sub);
+            }
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = px(8);
+        lp.bottomMargin = px(12);
+        mDownloads.addView(box, lp);
+    }
+
     private LinearLayout card() {
         LinearLayout l = new LinearLayout(getContext());
         l.setOrientation(LinearLayout.VERTICAL);
@@ -270,7 +346,7 @@ public final class TerminalConsoleView extends ScrollView {
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         int s = sb.length();
         sb.append("   ").append(right);
-        sb.setSpan(new ForegroundColorSpan(com.velqis.launcher.terminal.TerminalTheme.line(getContext())), s,
+        sb.setSpan(new ForegroundColorSpan(com.velqis.launcher.terminal.TerminalTheme.dim(getContext())), s,
                 sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         t.setText(sb);
         t.setPadding(0, 0, 0, px(6));
@@ -355,7 +431,7 @@ public final class TerminalConsoleView extends ScrollView {
         v.setTypeface(mMono);
         v.setTextSize(12f);
         v.setGravity(Gravity.END);
-        boolean warn = pct >= 85 || (label.equals("PWR_CELL") && pct >= 0 && pct <= 15);
+        boolean warn = (pct >= 85 && !label.startsWith("↓")) || (label.startsWith("PWR_CELL") && pct >= 0 && pct <= 15);
         v.setTextColor(warn ? com.velqis.launcher.terminal.TerminalTheme.warn(c) : com.velqis.launcher.terminal.TerminalTheme.accent(c));
         if (pct < 0) {
             v.setText("[unavailable]");

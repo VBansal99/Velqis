@@ -35,6 +35,15 @@ public final class SystemInfo {
         return level < 0 || scale <= 0 ? -1 : Math.round(level * 100f / scale);
     }
 
+    /** True while plugged in (charging or full). */
+    public static boolean isCharging(Context c) {
+        Intent i = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (i == null) {
+            return false;
+        }
+        return i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+    }
+
     public static String battery(Context c) {
         Intent i = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         int pct = batteryPercent(c);
