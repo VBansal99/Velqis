@@ -179,7 +179,7 @@ public class AllAppsTransitionController
     private float mShiftRange;      // changes depending on the orientation
     private float mProgress;        // [0, 1], mShiftRange * mProgress = shiftCurrent
     private int mLastBlurRadius = -1;
-    private static final int MAX_WINDOW_BLUR_RADIUS_DP = 20;
+    private static final int MAX_WINDOW_BLUR_RADIUS_DP = 0;
 
     private ScrimView mScrimView;
 

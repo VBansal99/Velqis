@@ -690,6 +690,9 @@ public class Launcher extends StatefulActivity<LauncherState>
 
             @Override
             public void onBackProgressed(@NonNull BackEvent backEvent) {
+                if (isTerminalHome() && isInState(ALL_APPS)) {
+                    return;
+                }
                 mStateManager.getState().onBackProgressed(
                         Launcher.this, backEvent.getProgress());
             }
@@ -1115,6 +1118,7 @@ public class Launcher extends StatefulActivity<LauncherState>
 
     @Override
     protected void onStart() {
+        com.velqis.launcher.model.HomeOnlyMode.requestSync(this);
         TraceHelper.INSTANCE.beginSection(ON_START_EVT);
         super.onStart();
         if (!mDeferOverlayCallbacks) {
@@ -1311,6 +1315,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     protected void onResume() {
         TraceHelper.INSTANCE.beginSection(ON_RESUME_EVT);
         super.onResume();
+        enterTerminalHome();
 
         if (mDeferOverlayCallbacks) {
             scheduleDeferredCheck();
@@ -1386,6 +1391,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         mStartupLatencyLogger.logEnd(LAUNCHER_LATENCY_STARTUP_VIEW_INFLATION);
 
         mDragLayer = findViewById(R.id.drag_layer);
+        installTerminalHeader();
         mFocusHandler = mDragLayer.getFocusIndicatorHelper();
         mWorkspace = mDragLayer.findViewById(R.id.workspace);
         mWorkspace.initParentViews(mDragLayer);
@@ -1642,6 +1648,22 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
         TraceHelper.INSTANCE.beginSection(ON_NEW_INTENT_EVT);
         super.onNewIntent(intent);
+        mDragLayer.post(() -> {
+            if (isTerminalHome()) {
+                android.widget.EditText prompt = mAppsView.getSearchUiManager().getEditText();
+                if (prompt != null) {
+                    prompt.setText("");
+                    prompt.clearFocus();
+                    android.view.inputmethod.InputMethodManager imm =
+                            getSystemService(android.view.inputmethod.InputMethodManager.class);
+                    if (imm != null) {
+                        imm.hideSoftInputFromWindow(prompt.getWindowToken(), 0);
+                    }
+                }
+                mAppsView.resetTerminalScroll();
+            }
+            enterTerminalHome();
+        });
 
         boolean alreadyOnHome = hasWindowFocus() && ((intent.getFlags() &
                 Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT)
@@ -1659,7 +1681,7 @@ public class Launcher extends StatefulActivity<LauncherState>
                 AbstractFloatingView.closeAllOpenViewsExcept(
                         this, isStarted(), AbstractFloatingView.TYPE_LISTENER);
 
-                if (!isInState(NORMAL)) {
+                if (!isInState(NORMAL) && !(isTerminalHome() && isInState(ALL_APPS))) {
                     // Only change state, if not already the same. This prevents cancelling any
                     // animations running as part of resume
                     mStateManager.goToState(NORMAL, mStateManager.shouldAnimateStateChange());
@@ -2126,14 +2148,34 @@ public class Launcher extends StatefulActivity<LauncherState>
     }
 
     protected void onBackStarted() {
+        if (isTerminalHome() && isInState(ALL_APPS)) {
+            return;
+        }
         mStateManager.getState().onBackStarted(this);
     }
 
     protected void onStateBack() {
+        if (isTerminalHome() && isInState(ALL_APPS)) {
+            // The terminal is home: back only resets the prompt, it never leaves to a blank home.
+            android.widget.EditText prompt = mAppsView.getSearchUiManager().getEditText();
+            if (prompt != null) {
+                prompt.setText("");
+                prompt.clearFocus();
+                android.view.inputmethod.InputMethodManager imm =
+                        getSystemService(android.view.inputmethod.InputMethodManager.class);
+                if (imm != null) {
+                    imm.hideSoftInputFromWindow(prompt.getWindowToken(), 0);
+                }
+            }
+            return;
+        }
         mStateManager.getState().onBackInvoked(this);
     }
 
     protected void onBackCancelled() {
+        if (isTerminalHome() && isInState(ALL_APPS)) {
+            return;
+        }
         mStateManager.getState().onBackCancelled(this);
     }
 
@@ -2320,7 +2362,8 @@ public class Launcher extends StatefulActivity<LauncherState>
             }
 
             View view = e.second;
-            if (view == null) {
+            if (view == null || view.getTag() == null) {
+                // A view without its item (model reloaded mid-bind) cannot be placed.
                 continue;
             }
             if (enableWorkspaceInflation() && view instanceof LauncherAppWidgetHostView lv) {
@@ -2826,8 +2869,148 @@ public class Launcher extends StatefulActivity<LauncherState>
         out.add(getWorkspace());
     }
 
+    private com.velqis.launcher.terminal.TerminalHeaderView mTerminalHeader;
+
+    /** One-screen mode: the terminal home hides the status bar and navbar (swipe from an edge). */
+    private void applyImmersive() {
+        // During a relaunch the decor view may not exist yet; onWindowFocusChanged retries.
+        if (getWindow() == null || getWindow().peekDecorView() == null) {
+            return;
+        }
+        android.view.WindowInsetsController c = getWindow().getInsetsController();
+        if (c == null) {
+            return;
+        }
+        boolean on = isTerminalHome()
+                && LauncherPrefs.getPrefs(this).getBoolean("pref_terminal_immersive", true);
+        if (on) {
+            c.setSystemBarsBehavior(
+                    android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            c.hide(android.view.WindowInsets.Type.systemBars());
+        } else {
+            c.show(android.view.WindowInsets.Type.systemBars());
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            refreshHeaderMargin();
+            applyImmersive();
+        }
+    }
+
+    private void hideHomeIcons() {
+        applyImmersive();
+        if (isTerminalHome()) {
+            mWorkspace.setVisibility(android.view.View.INVISIBLE);
+            getHotseat().setVisibility(android.view.View.INVISIBLE);
+        } else {
+            mWorkspace.setVisibility(android.view.View.VISIBLE);
+            getHotseat().setVisibility(android.view.View.VISIBLE);
+        }
+    }
+
+    public boolean isTerminalHomeEnabled() {
+        return isTerminalHome();
+    }
+
+    private boolean isTerminalHome() {
+        return com.velqis.launcher.LauncherPrefs.getPrefs(this)
+                .getBoolean("pref_terminal_home", true);
+    }
+
+    /** Terminal home: the home screen IS the terminal; the icon grid is never shown. */
+    private void enterTerminalHome() {
+        hideHomeIcons();
+        if (isTerminalHome() && isInState(NORMAL) && !getStateManager().isInTransition()
+                && com.velqis.launcher.AbstractFloatingView.getTopOpenView(this) == null) {
+            getStateManager().goToState(ALL_APPS, false);
+        }
+    }
+
+    /** Keeps the header below the front camera cut-out / status bar area. */
+    private int headerTopMargin() {
+        final float d = getResources().getDisplayMetrics().density;
+        int top = 0;
+        android.view.WindowInsets wi = getWindow() != null && getWindow().peekDecorView() != null
+                ? getWindow().getDecorView().getRootWindowInsets() : null;
+        if (wi != null) {
+            top = wi.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars()).top;
+            android.view.DisplayCutout cut = wi.getDisplayCutout();
+            if (cut != null) {
+                top = Math.max(top, cut.getSafeInsetTop());
+            }
+        }
+        if (top == 0) {
+            int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
+            top = id > 0 ? getResources().getDimensionPixelSize(id) : Math.round(32 * d);
+        }
+        return top + Math.round(6 * d);
+    }
+
+    private void refreshHeaderMargin() {
+        if (mTerminalHeader == null) {
+            return;
+        }
+        android.view.ViewGroup.LayoutParams lp = mTerminalHeader.getLayoutParams();
+        if (lp instanceof android.view.ViewGroup.MarginLayoutParams m) {
+            final float d = getResources().getDisplayMetrics().density;
+            int top = headerTopMargin();
+            int side = Math.round(16 * d);
+            if (m.topMargin != top || m.leftMargin != side) {
+                m.topMargin = top;
+                m.leftMargin = m.rightMargin = side;
+                mTerminalHeader.setLayoutParams(m);
+            }
+            if (mAppsView != null) {
+                mAppsView.setTerminalTopShift(Math.max(0, top - Math.round(34 * d)));
+            }
+        }
+    }
+
+    /** Adds the "root@velqis:~#" status line on top of the home screen. */
+    private void installTerminalHeader() {
+        final float d = getResources().getDisplayMetrics().density;
+        mTerminalHeader = new com.velqis.launcher.terminal.TerminalHeaderView(this);
+        com.velqis.launcher.InsettableFrameLayout.LayoutParams lp =
+                new com.velqis.launcher.InsettableFrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = lp.rightMargin = Math.round(16 * d);
+        lp.ignoreInsets = true;
+        lp.topMargin = headerTopMargin();
+        mDragLayer.post(this::refreshHeaderMargin);
+        mDragLayer.addView(mTerminalHeader, lp);
+        mTerminalHeader.setOnClickListener(v -> {
+            if (isInState(NORMAL)) {
+                getStateManager().goToState(ALL_APPS);
+                mAppsView.getSearchUiManager().getEditText().requestFocus();
+            }
+        });
+        getStateManager().addStateListener(new StateManager.StateListener<LauncherState>() {
+            @Override
+            public void onStateTransitionStart(LauncherState toState) {
+                hideHomeIcons();
+                mTerminalHeader.animate()
+                        .alpha(toState == NORMAL || isTerminalHome() ? 1f : 0f)
+                        .setDuration(150).start();
+            }
+
+            @Override
+            public void onStateTransitionComplete(LauncherState finalState) {
+                hideHomeIcons();
+                if (finalState == NORMAL && isTerminalHome()) {
+                    mDragLayer.post(Launcher.this::enterTerminalHome);
+                }
+            }
+        });
+    }
+
     public TouchController[] createTouchControllers() {
-        return new TouchController[] {getDragController(), new AllAppsSwipeController(this)};
+        return new TouchController[] {getDragController(), new AllAppsSwipeController(this),
+                new com.velqis.launcher.touch.SwipeDownSearchController(this)};
     }
 
     public void onDragLayerHierarchyChanged() {

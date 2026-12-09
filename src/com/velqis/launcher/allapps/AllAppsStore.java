@@ -184,6 +184,7 @@ public class AllAppsStore<T extends Context & ActivityContext> {
     }
 
     private void notifyUpdate() {
+        notifyHomeOnly();
         if (mDeferUpdatesFlags != 0) {
             mUpdatePending = true;
             return;
@@ -259,6 +260,13 @@ public class AllAppsStore<T extends Context & ActivityContext> {
 
     public interface OnUpdateListener {
         void onAppsUpdated();
+    }
+
+    /** Hook for home-only mode: called whenever the installed app list changes. */
+    private void notifyHomeOnly() {
+        if (mContext != null) {
+            com.velqis.launcher.model.HomeOnlyMode.requestSync(mContext);
+        }
     }
 
     /** Generate a dumpsys for each app package name and position in the apps list */

@@ -131,6 +131,10 @@
     <!-- Text for both the tile of a popup view, which shows all available widgets installed on
          the device, and the text of a button, which opens this popup view. [CHAR LIMIT=30]-->
     <string name="widget_button_text">Widgets</string>
+    <string name="terminal_home_title">Terminal home</string>
+    <string name="terminal_home_desc">The home screen is the terminal: no icons, just the prompt. Type an app name or a command. Restart the launcher after changing.</string>
+    <string name="home_only_title">Home screen only</string>
+    <string name="home_only_desc">No app drawer. Every app lives on the home screen; swipe down to search. Restart the launcher after changing.</string>
     <string name="details_title">App details</string>
     <string name="details_app_info">App info</string>
     <string name="details_hide">Hide</string>
@@ -192,13 +196,14 @@
 
     <!-- All Apps -->
     <!-- Search bar text in the apps view. [CHAR_LIMIT=50] -->
-    <string name="all_apps_search_bar_hint">Search apps and contacts</string>
+    <string name="all_apps_search_hud_hint" translatable="false">root@velqis:~# ./launch or filter...</string>
+    <string name="all_apps_search_bar_hint">&gt; search apps, contacts_</string>
     <!-- Loading apps text. [CHAR_LIMIT=50] -->
     <string name="all_apps_loading_message">Loading apps&#8230;</string>
     <!-- No-search-results text. [CHAR_LIMIT=50] -->
-    <string name="contact_action_whatsapp">WhatsApp</string>
-    <string name="contact_action_call">Call</string>
-    <string name="contact_action_sms">SMS</string>
+    <string name="contact_action_whatsapp">[ ./whatsapp ]</string>
+    <string name="contact_action_call">[ ./call ]</string>
+    <string name="contact_action_sms">[ ./sms ]</string>
     <string name="contact_search_permission_title">Search your contacts here</string>
     <string name="contact_search_permission_subtitle">Tap to allow contacts access</string>
     <string name="all_apps_section_recent" translatable="false">Recent</string>
@@ -604,4 +609,26 @@
     <string name="themed_icons_title" translatable="false">Themed Icons</string>
     <!--Content Description for Themed Icons switch-->
     <string name="themed_icons_desc" translatable="false">Themed Icons</string>
+    <string name="recents_clear_service_label" translatable="false">Velqis: clear Recents</string>
+    <string name="recents_clear_service_desc" translatable="false">When the Recents screen opens, presses its Clear all button and returns home. Only the Recents window is read.</string>
+    <string name="terminal_theme_title">Terminal theme</string>
+    <string name="terminal_font_title">Terminal font</string>
+    <string-array name="terminal_theme_names">
+        <item>Matrix</item><item>Razer Green</item><item>ROG Red</item><item>Cyberpunk</item>
+        <item>Synthwave</item><item>Aurora</item><item>Alienware</item><item>Amber CRT</item>
+        <item>Dracula</item><item>Nord</item><item>Monokai</item><item>Mono Black</item>
+    </string-array>
+    <string-array name="terminal_theme_values">
+        <item>matrix</item><item>razer</item><item>rog-red</item><item>cyberpunk</item>
+        <item>synthwave</item><item>aurora</item><item>alienware</item><item>amber-crt</item>
+        <item>dracula</item><item>nord</item><item>monokai</item><item>mono-black</item>
+    </string-array>
+    <string-array name="terminal_font_names">
+        <item>JetBrains Mono</item><item>System Mono</item><item>Courier</item>
+        <item>Condensed</item><item>Rounded</item>
+    </string-array>
+    <string-array name="terminal_font_values">
+        <item>jetbrains</item><item>system-mono</item><item>courier</item>
+        <item>condensed</item><item>rounded</item>
+    </string-array>
 </resources>

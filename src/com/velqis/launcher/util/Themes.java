@@ -196,6 +196,6 @@ public class Themes {
     public static <T extends Context & ActivityContext> int getNavBarScrimColor(T context) {
         return context.getDeviceProfile().isTaskbarPresent
                 ? context.getColor(R.color.taskbar_background)
-                : Themes.getAttrColor(context, R.attr.allAppsNavBarScrimColor);
+                : com.velqis.launcher.terminal.TerminalTheme.bg(context);
     }
 }

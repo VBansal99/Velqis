@@ -44,12 +44,14 @@ public final class LetterRailView extends View {
         mPad = 6 * mDensity;
         mLetterPaint.setTextAlign(Paint.Align.CENTER);
         mLetterPaint.setTextSize(10.5f * mDensity);
-        mBubblePaint.setColor(context.getColor(R.color.sheet_accent));
+        mLetterPaint.setTypeface(com.velqis.launcher.terminal.TerminalTheme.font(context));
+        mBubblePaint.setStyle(Paint.Style.STROKE);
+        mBubblePaint.setStrokeWidth(1.5f * mDensity);
+        mBubblePaint.setColor(com.velqis.launcher.terminal.TerminalTheme.warn(context));
         mBubbleText.setTextAlign(Paint.Align.CENTER);
         mBubbleText.setTextSize(34 * mDensity);
-        mBubbleText.setColor(context.getColor(R.color.sheet_on_accent));
-        mBubbleText.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
-                android.graphics.Typeface.NORMAL));
+        mBubbleText.setColor(com.velqis.launcher.terminal.TerminalTheme.warn(context));
+        mBubbleText.setTypeface(com.velqis.launcher.terminal.TerminalTheme.font(context, true));
     }
 
     public void setHiddenSupplier(BooleanSupplier hidden) {
@@ -84,8 +86,8 @@ public final class LetterRailView extends View {
         }
         final float railLeft = getWidth() - mRailWidth;
         final float step = (getHeight() - 2 * mPad) / LETTERS.length();
-        final int primary = getContext().getColor(R.color.sheet_text_primary);
-        final int accent = getContext().getColor(R.color.sheet_accent);
+        final int primary = com.velqis.launcher.terminal.TerminalTheme.accent(getContext());
+        final int accent = com.velqis.launcher.terminal.TerminalTheme.warn(getContext());
         for (int i = 0; i < LETTERS.length(); i++) {
             final float cy = mPad + step * (i + 0.5f);
             final boolean available = i < mAvailable.length && mAvailable[i];
@@ -96,9 +98,7 @@ public final class LetterRailView extends View {
             float scale = 1f;
             if (mActive >= 0) {
                 float distance = Math.abs(i - mActive);
-                float lens = Math.max(0f, 1f - distance / 3.2f);
-                dx = -lens * 14 * mDensity;
-                scale = 1f + lens * 0.55f;
+                dx = distance == 0 ? -4 * mDensity : 0;
             }
             canvas.save();
             canvas.translate(railLeft + mRailWidth / 2f + dx, cy);
@@ -108,10 +108,11 @@ public final class LetterRailView extends View {
             canvas.restore();
         }
         if (mActive >= 0) {
-            final float r = 34 * mDensity;
+            final float r = 30 * mDensity;
             final float cx = railLeft - 56 * mDensity;
             final float cy = Math.max(r, Math.min(getHeight() - r, mTouchY));
-            canvas.drawCircle(cx, cy, r, mBubblePaint);
+            canvas.drawRoundRect(cx - r, cy - r, cx + r, cy + r, 8 * mDensity, 8 * mDensity,
+                    mBubblePaint);
             canvas.drawText(String.valueOf(LETTERS.charAt(mActive)), cx,
                     cy + mBubbleText.getTextSize() * 0.36f, mBubbleText);
         }

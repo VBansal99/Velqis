@@ -293,13 +293,19 @@
     <color name="materialColorOnTertiary">@color/system_on_tertiary_light</color>
     <color name="materialColorSurfaceDim">@color/system_surface_dim_light</color>
     <!-- Translucent drawer scrim so the depth blur shows through (glass effect) -->
-    <color name="all_apps_nav_bar_scrim">#66FFFFFF</color>
+    <color name="all_apps_nav_bar_scrim">#FF070B09</color>
     <color name="search_bar_fill">#F0E9EBF1</color>
+    <color name="hud_cyan">#34D399</color>
+    <color name="hud_line">#1F3629</color>
+    <color name="hud_surface">#0D1410</color>
+    <color name="term_amber">#FBBF24</color>
+    <color name="term_text">#D1FAE5</color>
+    <color name="term_bg">#070B09</color>
     <color name="glass_fill">#14000000</color>
     <color name="glass_stroke">#26000000</color>
     <color name="contact_row_bg">#14000000</color>
     <color name="contact_chip_bg">#1F000000</color>
-    <color name="all_apps_glass_scrim">#99F2F2F7</color>
+    <color name="all_apps_glass_scrim">#FF070B09</color>
     <color name="materialColorSurfaceBright">@color/system_surface_bright_light</color>
     <color name="materialColorOnError">@color/system_on_error_light</color>
     <color name="materialColorSurface">@color/system_surface_light</color>

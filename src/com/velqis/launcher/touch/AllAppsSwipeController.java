@@ -140,11 +140,20 @@ public class AllAppsSwipeController extends AbstractStateChangeTouchController {
 
     @Override
     protected boolean canInterceptTouch(MotionEvent ev) {
+        if (mLauncher.isTerminalHomeEnabled()) {
+            // The terminal is home: the drawer is never dragged away or in.
+            return false;
+        }
         if (mCurrentAnimation != null) {
             // If we are already animating from a previous state, we can intercept.
             return true;
         }
         if (AbstractFloatingView.getTopOpenView(mLauncher) != null) {
+            return false;
+        }
+        if (mLauncher.isInState(NORMAL)
+                && com.velqis.launcher.model.HomeOnlyMode.isEnabled(mLauncher)) {
+            // No app drawer in home-only mode: swiping up does nothing.
             return false;
         }
         if (!mLauncher.isInState(NORMAL) && !mLauncher.isInState(ALL_APPS)) {

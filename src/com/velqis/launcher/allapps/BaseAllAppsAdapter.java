@@ -268,7 +268,10 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 icon.setOnLongClickListener(mOnIconLongClickListener);
                 // Ensure the all apps icon height matches the workspace icons in portrait mode.
                 icon.getLayoutParams().height =
-                        mActivityContext.getDeviceProfile().allAppsCellHeightPx;
+                        com.velqis.launcher.model.HomeOnlyMode.isEnabled(
+                                (android.content.Context) mActivityContext)
+                        ? Math.round(52 * icon.getResources().getDisplayMetrics().density)
+                        : mActivityContext.getDeviceProfile().allAppsCellHeightPx;
                 return new ViewHolder(icon);
             case VIEW_TYPE_QUICK_ANSWER:
                 return new ViewHolder(mLayoutInflater.inflate(
@@ -362,8 +365,11 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 break;
             }
             case VIEW_TYPE_SECTION_TITLE: {
-                ((TextView) holder.itemView).setText(
-                        mApps.getAdapterItems().get(position).sectionTitle);
+                TextView titleView = (TextView) holder.itemView;
+                titleView.setText(
+                        terminalTitle(mApps.getAdapterItems().get(position).sectionTitle));
+                titleView.setTextColor(com.velqis.launcher.terminal.TerminalTheme.accent(titleView.getContext()));
+                titleView.setTypeface(com.velqis.launcher.terminal.TerminalTheme.font(titleView.getContext(), true));
                 break;
             }
             case VIEW_TYPE_CONTACT: {
@@ -436,4 +442,25 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         return (viewType & viewTypeMask) != 0;
     }
 
+
+    /** Renders a section title as a shell command / path, e.g. "ps aux --top". */
+    private static String terminalTitle(CharSequence title) {
+        if (title == null) {
+            return "";
+        }
+        String lower = title.toString().toLowerCase(java.util.Locale.ROOT);
+        if (lower.endsWith("picks")) {
+            return "crontab -l  # " + lower;
+        }
+        switch (lower) {
+            case "recent":
+                return "ps aux --top";
+            case "most used":
+                return "sort -rn ~/.history";
+            case "all apps":
+                return "/usr/bin/apps";
+            default:
+                return "/usr/bin/" + lower.replace(' ', '-');
+        }
+    }
 }

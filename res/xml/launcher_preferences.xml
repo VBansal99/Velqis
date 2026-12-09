@@ -73,6 +73,38 @@
         android:summary="@string/double_tap_lock_desc"
         android:title="@string/double_tap_lock_title" />
 
+    <ListPreference
+        android:defaultValue="matrix"
+        android:entries="@array/terminal_theme_names"
+        android:entryValues="@array/terminal_theme_values"
+        android:key="pref_terminal_theme"
+        android:persistent="true"
+        android:summary="%s"
+        android:title="@string/terminal_theme_title" />
+
+    <ListPreference
+        android:defaultValue="jetbrains"
+        android:entries="@array/terminal_font_names"
+        android:entryValues="@array/terminal_font_values"
+        android:key="pref_terminal_font"
+        android:persistent="true"
+        android:summary="%s"
+        android:title="@string/terminal_font_title" />
+
+    <SwitchPreference
+        android:defaultValue="true"
+        android:key="pref_terminal_home"
+        android:persistent="true"
+        android:summary="@string/terminal_home_desc"
+        android:title="@string/terminal_home_title" />
+
+    <SwitchPreference
+        android:defaultValue="true"
+        android:key="pref_home_only"
+        android:persistent="true"
+        android:summary="@string/home_only_desc"
+        android:title="@string/home_only_title" />
+
     <SwitchPreference
         android:defaultValue="true"
         android:key="pref_swipe_down_search"

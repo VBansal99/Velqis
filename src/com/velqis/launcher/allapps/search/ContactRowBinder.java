@@ -25,6 +25,7 @@ public final class ContactRowBinder {
         TextView name = row.findViewById(R.id.contact_name);
         TextView number = row.findViewById(R.id.contact_number);
         View chips = row.findViewById(R.id.contact_chips);
+        applyTheme(row, name, number);
 
         if (contact.isPermissionPrompt()) {
             avatar.setText("+");
@@ -45,7 +46,7 @@ public final class ContactRowBinder {
         row.setOnClickListener(null);
         row.setClickable(false);
         avatar.setText(initialOf(contact.name));
-        name.setText(contact.name);
+        name.setText("./" + contact.name.toLowerCase().replace(' ', '-'));
         number.setText(contact.number);
         chips.setVisibility(View.VISIBLE);
 
@@ -58,6 +59,22 @@ public final class ContactRowBinder {
                 new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", contact.number, null))));
         row.findViewById(R.id.contact_chip_sms).setOnClickListener(v -> start(v.getContext(),
                 new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", contact.number, null))));
+    }
+
+    private static void applyTheme(View row, TextView name, TextView number) {
+        Context c = row.getContext();
+        row.setBackground(com.velqis.launcher.terminal.TerminalTheme.box(c, 6));
+        name.setTextColor(com.velqis.launcher.terminal.TerminalTheme.accent(c));
+        name.setTypeface(com.velqis.launcher.terminal.TerminalTheme.font(c));
+        number.setTypeface(com.velqis.launcher.terminal.TerminalTheme.font(c));
+        number.setTextColor(com.velqis.launcher.terminal.TerminalTheme.text(c) & 0xBBFFFFFF);
+        int[] ids = {R.id.contact_chip_whatsapp, R.id.contact_chip_call, R.id.contact_chip_sms};
+        for (int id : ids) {
+            TextView chip = row.findViewById(id);
+            chip.setBackground(com.velqis.launcher.terminal.TerminalTheme.box(c, 6));
+            chip.setTextColor(com.velqis.launcher.terminal.TerminalTheme.accent(c));
+            chip.setTypeface(com.velqis.launcher.terminal.TerminalTheme.font(c));
+        }
     }
 
     private static Intent whatsappIntent(ContactSearchResult contact) {

@@ -517,6 +517,19 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     public void applyLabel(ItemInfo info) {
         CharSequence label = info.title;
         if (label != null) {
+            if (mDisplay == DISPLAY_ALL_APPS && !(info instanceof WorkspaceItemInfo)) {
+                label = "./" + label.toString().toLowerCase(java.util.Locale.ROOT)
+                        .replace(' ', '-');
+                setTypeface(com.velqis.launcher.terminal.TerminalTheme.font(getContext()));
+                // Terminal rows are text only: no app icon.
+                mTextOnly = true;
+                setCompoundDrawables(null, null, null, null);
+                setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
+                setSingleLine(true);
+                final float dd = getResources().getDisplayMetrics().density;
+                setPadding(Math.round(14 * dd), Math.round(26 * dd), Math.round(14 * dd), 0);
+            }
             mLastOriginalText = label;
             mLastModifiedText = mLastOriginalText;
             mBreakPointsIntArray = StringMatcherUtility.getListOfBreakpoints(label, MATCHER);
@@ -728,9 +741,36 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         }
     }
 
+    private boolean mTextOnly;
+    private final android.graphics.RectF mTileRect = new android.graphics.RectF();
+
+    /** Draws the dark bordered "terminal tile" behind a drawer icon. */
+    private void drawTerminalTile(Canvas canvas) {
+        if (mDisplay != DISPLAY_ALL_APPS) {
+            return;
+        }
+        final float d = getResources().getDisplayMetrics().density;
+        mTileRect.set(getScrollX() + 3 * d, getScrollY() + 3 * d,
+                getScrollX() + getWidth() - 3 * d, getScrollY() + getHeight() - 3 * d);
+        mHeatPaint.setShader(null);
+        mHeatPaint.setStyle(android.graphics.Paint.Style.FILL);
+        mHeatPaint.setColor(com.velqis.launcher.terminal.TerminalTheme.surface(getContext()));
+        canvas.drawRoundRect(mTileRect, 4 * d, 4 * d, mHeatPaint);
+        mHeatPaint.setStyle(android.graphics.Paint.Style.STROKE);
+        mHeatPaint.setStrokeWidth(d);
+        mHeatPaint.setColor(mUsageHeat > 0f
+                ? com.velqis.launcher.terminal.TerminalTheme.accent(getContext())
+                : com.velqis.launcher.terminal.TerminalTheme.line(getContext()));
+        canvas.drawRoundRect(mTileRect, 4 * d, 4 * d, mHeatPaint);
+        mHeatPaint.setStyle(android.graphics.Paint.Style.FILL);
+    }
+
     private void drawUsageHeat(Canvas canvas) {
         if (mUsageHeat <= 0f || mDisplay != DISPLAY_ALL_APPS) {
             return;
+        }
+        if (true) {
+            return; // the tile border replaces the old glow
         }
         getIconBounds(mHeatBounds);
         final float cx = mHeatBounds.exactCenterX();
@@ -747,7 +787,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     @Override
     public void onDraw(Canvas canvas) {
-        drawUsageHeat(canvas);
+        drawTerminalTile(canvas);
         super.onDraw(canvas);
         drawDotIfNecessary(canvas);
         drawRunningAppIndicatorIfNecessary(canvas);
@@ -906,7 +946,10 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int height = MeasureSpec.getSize(heightMeasureSpec);
-        if (mCenterVertically) {
+        if (mTextOnly) {
+            final int hp = Math.round(14 * getResources().getDisplayMetrics().density);
+            setPadding(hp, 0, hp, 0);
+        } else if (mCenterVertically) {
             Paint.FontMetrics fm = getPaint().getFontMetrics();
             int cellHeightPx = mIconSize + getCompoundDrawablePadding() +
                     (int) Math.ceil(fm.bottom - fm.top);
@@ -1346,7 +1389,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     protected void applyCompoundDrawables(Drawable icon) {
-        if (icon == null) {
+        if (mTextOnly || icon == null) {
             // Icon can be null when we use the BubbleTextView for text only.
             return;
         }

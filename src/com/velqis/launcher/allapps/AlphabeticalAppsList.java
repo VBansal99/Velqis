@@ -290,6 +290,17 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
         mAdapterItems.clear();
         mAccessibilityResultsCount = 0;
 
+        if (!hasSearchResults() && mActivityContext != null
+                && com.velqis.launcher.model.HomeOnlyMode.isEnabled(mActivityContext)) {
+            // Home-only mode: the overlay is a search surface, not an app list.
+            mNumAppRowsInAdapter = 0;
+            if (mAdapter != null) {
+                DiffUtil.calculateDiff(new MyDiffCallback(oldItems, mAdapterItems), false)
+                        .dispatchUpdatesTo(mAdapter);
+            }
+            return;
+        }
+
         // Recreate the filtered and sectioned apps (for convenience for the grid layout) from the
         // ordered set of sections
         if (hasSearchResults()) {

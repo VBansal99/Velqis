@@ -197,7 +197,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mActivityContext = ActivityContext.lookupContext(context);
         mAllAppsStore = new AllAppsStore<>(mActivityContext);
 
-        mScrimColor = Themes.getAttrColor(context, R.attr.allAppsScrimColor);
+        mScrimColor = com.velqis.launcher.terminal.TerminalTheme.bg(context);
         mHeaderThreshold = getResources().getDimensionPixelSize(
                 R.dimen.dynamic_grid_cell_border_spacing);
         mHeaderProtectionColor = Themes.getAttrColor(context, R.attr.allappsHeaderProtectionColor);
@@ -316,10 +316,161 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 0,
                 0 // Bottom left
         };
-        mBottomSheetBackgroundColor = getContext().getColor(R.color.all_apps_glass_scrim);
+        mBottomSheetBackgroundColor = com.velqis.launcher.terminal.TerminalTheme.bg(getContext());
         updateBackgroundVisibility(mActivityContext.getDeviceProfile());
         mSearchUiManager.initializeSearch(this);
+        applyTerminalThemeToPrompt();
         attachLetterRail();
+        attachTerminalConsole();
+        if (consoleEnabled()) {
+            View pill = mBottomSheetBackground == null ? null
+                    : mBottomSheetBackground.findViewById(R.id.bottom_sheet_handle);
+            if (pill != null) {
+                pill.setVisibility(GONE);
+            }
+        }
+    }
+
+    private com.velqis.launcher.terminal.TerminalConsoleView mConsole;
+    private com.velqis.launcher.terminal.TerminalEngine mTerminal;
+
+    private boolean consoleEnabled() {
+        return com.velqis.launcher.model.HomeOnlyMode.isEnabled(getContext());
+    }
+
+    /** Terminal output area shown under the prompt while it is empty (home-only mode). */
+    private void attachTerminalConsole() {
+        final float d = getResources().getDisplayMetrics().density;
+        mConsole = new com.velqis.launcher.terminal.TerminalConsoleView(getContext());
+        mTerminal = new com.velqis.launcher.terminal.TerminalEngine(getContext(),
+                () -> java.util.Arrays.asList(mAllAppsStore.getApps()),
+                app -> mActivityContext.startActivitySafely(mConsole, app.getIntent(), app));
+        RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        lp.topMargin = Math.round(72 * d);
+        addView(mConsole, lp);
+        // Apps load after the first layout: refill the dashboard when the list changes.
+        mAllAppsStore.addUpdateListener(() -> {
+            if (mConsole != null && mConsole.getVisibility() == VISIBLE) {
+                updateConsoleVisibility();
+            }
+        });
+        mSearchUiManager.getEditText().addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable s) {
+                updateConsoleVisibility();
+            }
+        });
+        updateConsoleVisibility();
+    }
+
+    private int mTerminalTopShift = 0;
+
+    /** Pushes the prompt and console below the header when it sits under the camera cut-out. */
+    public void setTerminalTopShift(int px) {
+        if (px != mTerminalTopShift) {
+            setPadding(getPaddingLeft(), getPaddingTop() - mTerminalTopShift + px,
+                    getPaddingRight(), getPaddingBottom());
+            mTerminalTopShift = px;
+        }
+    }
+
+    /** Back to the top of the terminal dashboard (HOME pressed). */
+    public void resetTerminalScroll() {
+        if (mConsole != null) {
+            // Fresh screen on every HOME: drop old command output, keep the banner.
+            mConsole.clear();
+            updateConsoleVisibility();
+            mConsole.scrollTo(0, 0);
+        }
+    }
+
+    /** Shows the system banner the first time the console is visible. */
+    public void updateConsoleVisibility() {
+        if (mConsole == null) {
+            return;
+        }
+        android.widget.EditText input = mSearchUiManager.getEditText();
+        boolean show = consoleEnabled() && input != null && input.getText().length() == 0;
+        mConsole.setVisibility(show ? VISIBLE : GONE);
+        if (show) {
+            // Empty prompt: no search results may linger underneath the dashboard.
+            getSearchResultList().setSearchResults(null);
+            getSearchRecyclerView().onSearchResultsChanged();
+            if (mConsole.isEmpty()) {
+                mConsole.printCommand("system");
+                mConsole.printLines(mTerminal.snapshot());
+                mConsole.printLines(java.util.Collections.singletonList(
+                        "type 'help'. other text searches apps."));
+            }
+            mConsole.bindDashboard(mTerminal, new com.velqis.launcher.terminal.TerminalConsoleView
+                    .Host() {
+                @Override public void run(String command) {
+                    runTerminalCommand(command);
+                }
+                @Override public void launch(com.velqis.launcher.model.data.AppInfo app) {
+                    mTerminal.launch(app);
+                }
+                @Override public java.util.List<com.velqis.launcher.model.data.AppInfo> recent() {
+                    return AppUsageTracker.recent(getContext(),
+                            java.util.Arrays.asList(mAllAppsStore.getApps()), 3);
+                }
+            });
+        }
+    }
+
+    /** Runs a terminal command typed into the prompt. Returns true if handled. */
+    public boolean runTerminalCommand(String line) {
+        if (mTerminal == null || !consoleEnabled()) {
+            return false;
+        }
+        String word = line == null ? "" : line.trim();
+        if (!com.velqis.launcher.terminal.TerminalEngine.isCommand(line)) {
+            // A single unknown word that matches no app: say so and suggest commands.
+            if (word.matches("[A-Za-z]{2,}") && !mTerminal.hasAppMatch(word)) {
+                mConsole.printCommand(word);
+                java.util.List<String> hints =
+                        com.velqis.launcher.terminal.TerminalEngine.suggest(word);
+                mConsole.printLines(java.util.Collections.singletonList(
+                        word + ": command not found"));
+                if (!hints.isEmpty()) {
+                    mConsole.printLines(java.util.Collections.singletonList(
+                            "did you mean: " + android.text.TextUtils.join(", ", hints) + " ?"));
+                }
+                mSearchUiManager.getEditText().setText("");
+                updateConsoleVisibility();
+                return true;
+            }
+            return false;
+        }
+        com.velqis.launcher.terminal.TerminalEngine.Result r = mTerminal.execute(line);
+        if (r.clear) {
+            mConsole.clear();
+        } else {
+            mConsole.printCommand(line.trim());
+            mConsole.printLines(r.lines);
+        }
+        if (r.recreate && getContext() instanceof android.app.Activity act) {
+            // Let the confirmation line show, then rebuild every view with the new look.
+            postDelayed(act::recreate, 350);
+        }
+        mSearchUiManager.getEditText().setText("");
+        updateConsoleVisibility();
+        return true;
+    }
+
+    /** Colours and font of the prompt box follow the chosen terminal theme. */
+    private void applyTerminalThemeToPrompt() {
+        android.widget.EditText input = mSearchUiManager.getEditText();
+        if (input == null) {
+            return;
+        }
+        Context c = getContext();
+        input.setBackground(com.velqis.launcher.terminal.TerminalTheme.box(c, 4));
+        input.setTextColor(com.velqis.launcher.terminal.TerminalTheme.text(c));
+        input.setHintTextColor(com.velqis.launcher.terminal.TerminalTheme.accent(c) & 0x99FFFFFF);
+        input.setTypeface(com.velqis.launcher.terminal.TerminalTheme.font(c));
     }
 
     private LetterRailView mLetterRail;
@@ -328,7 +479,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private void attachLetterRail() {
         final float d = getResources().getDisplayMetrics().density;
         mLetterRail = new LetterRailView(getContext());
-        mLetterRail.setHiddenSupplier(this::isSearching);
+        mLetterRail.setHiddenSupplier(() -> isSearching()
+                || com.velqis.launcher.model.HomeOnlyMode.isEnabled(getContext()));
         mLetterRail.setAvailableProvider(() -> {
             AllAppsRecyclerView rv = getActiveRecyclerView();
             return rv == null ? new boolean[LetterRailView.count()] : rv.getAvailableLetters();
@@ -1192,7 +1344,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 topPadding += getResources().getDimensionPixelSize(
                         R.dimen.all_apps_additional_top_padding_floating_search);
             }
-            setPadding(grid.allAppsLeftRightMargin, topPadding, grid.allAppsLeftRightMargin, 0);
+            setPadding(grid.allAppsLeftRightMargin, topPadding + mTerminalTopShift,
+                    grid.allAppsLeftRightMargin, 0);
         }
         InsettableFrameLayout.dispatchInsets(this, insets);
     }
@@ -1639,8 +1792,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 if (isSearchBarFloating()) {
                     bottomOffset += mSearchContainer.getHeight();
                 }
-                mRecyclerView.setPadding(mPadding.left, mPadding.top, mPadding.right,
-                        mPadding.bottom + bottomOffset);
+                // Search rows line up with the prompt box edges (16dp, tile inset is 3dp).
+                int side = isSearch() ? Math.round(13
+                        * mRecyclerView.getResources().getDisplayMetrics().density) : 0;
+                mRecyclerView.setPadding(mPadding.left + side, mPadding.top,
+                        mPadding.right + side, mPadding.bottom + bottomOffset);
             }
         }
 

@@ -209,7 +209,8 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
         if (e1 != null && mLauncher.isInState(NORMAL)
                 && velocityY > 1800 && Math.abs(velocityY) > 2 * Math.abs(velocityX)
                 && e2.getY() - e1.getY() > 3 * mTouchSlop
-                && com.velqis.launcher.LauncherPrefs.getPrefs(mLauncher).getBoolean("pref_swipe_down_search", true)) {
+                && (com.velqis.launcher.model.HomeOnlyMode.isEnabled(mLauncher)
+                || com.velqis.launcher.LauncherPrefs.getPrefs(mLauncher).getBoolean("pref_swipe_down_search", true))) {
             cancelLongPress();
             mLauncher.getStateManager().goToState(ALL_APPS, true,
                     new com.velqis.launcher.anim.AnimationSuccessListener() {

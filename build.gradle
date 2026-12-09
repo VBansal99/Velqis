@@ -54,6 +54,9 @@ android {
                 srcDirs = ['protos', 'protos_overrides']
             }
         }
+        test {
+            java.srcDirs = ['tests/unit']
+        }
     }
 
     compileOptions {
@@ -89,6 +92,7 @@ protobuf {
 }
 
 dependencies {
+    testImplementation "junit:junit:4.13.2"
     implementation project(':flags-stub')
     implementation project(':iconloaderlib')
     implementation project(':vendorcompat')
